@@ -19,23 +19,6 @@ export interface Hotkey {
 }
 
 /**
- * Represents the possible states of a hotkey mode
- */
-export type HotkeyMode = "global" | string;
-
-/**
- * Represents the current active mode state
- */
-export interface ModeState {
-  /** The currently active mode */
-  activeMode: HotkeyMode;
-  /** Whether the mode detection is still loading */
-  isLoading: boolean;
-  /** Any error that occurred during mode detection */
-  error?: string;
-}
-
-/**
  * Collection of hotkeys grouped by mode
  */
 export interface HotkeyCollection {
@@ -72,43 +55,6 @@ export interface FilteredHotkeys {
 }
 
 /**
- * Configuration for the hotkey registry file
- */
-export interface HotkeyRegistryConfig {
-  /** Path to the registry file */
-  filePath: string;
-  /** Whether to watch for file changes */
-  watchForChanges?: boolean;
-  /** Timeout for file operations in milliseconds */
-  timeout?: number;
-}
-
-/**
- * Error types that can occur during hotkey operations
- */
-export enum HotkeyError {
-  FILE_NOT_FOUND = "FILE_NOT_FOUND",
-  INVALID_JSON = "INVALID_JSON",
-  INVALID_SCHEMA = "INVALID_SCHEMA",
-  MODE_DETECTION_FAILED = "MODE_DETECTION_FAILED",
-  ACTION_TRIGGER_FAILED = "ACTION_TRIGGER_FAILED",
-}
-
-/**
- * Structured error information
- */
-export interface HotkeyErrorInfo {
-  /** The type of error */
-  type: HotkeyError;
-  /** Human-readable error message */
-  message: string;
-  /** Additional context or details */
-  details?: string;
-  /** The original error if applicable */
-  originalError?: Error;
-}
-
-/**
  * Options for triggering a hotkey action
  */
 export interface TriggerOptions {
@@ -127,7 +73,12 @@ export interface TriggerResult {
   /** Whether the trigger was successful */
   success: boolean;
   /** Error information if the trigger failed */
-  error?: HotkeyErrorInfo;
+  error?: {
+    type: string;
+    message: string;
+    details?: string;
+    originalError?: Error;
+  };
   /** The URL that was opened */
   url?: string;
 }

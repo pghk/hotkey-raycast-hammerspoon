@@ -3,16 +3,16 @@
  */
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { Hotkey, HotkeyCollection, FilteredHotkeys, HotkeyErrorInfo } from "../types";
-import { loadHotkeysFromRegistry } from "../utils/fileUtils";
-import { groupHotkeysByMode, filterHotkeys } from "../utils/hotkeyProcessor";
+import { Hotkey, HotkeyCollection, FilteredHotkeys } from "../types";
+import { loadHotkeysFromRegistry } from "../hotkeyRegistry";
+import { groupHotkeysByMode, filterHotkeys } from "../hotkeyFiltering";
 
 export interface UseHotkeysResult {
   hotkeys: Hotkey[];
   groupedHotkeys: HotkeyCollection;
   filteredHotkeys: FilteredHotkeys;
   isLoading: boolean;
-  error: HotkeyErrorInfo | Error | null;
+  error: Error | null;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   refresh: () => void;
@@ -21,7 +21,7 @@ export interface UseHotkeysResult {
 export function useHotkeys(filePath?: string): UseHotkeysResult {
   const [hotkeys, setHotkeys] = useState<Hotkey[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<HotkeyErrorInfo | Error | null>(null);
+  const [error, setError] = useState<Error | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   const loadHotkeys = useCallback(async () => {
@@ -32,7 +32,7 @@ export function useHotkeys(filePath?: string): UseHotkeysResult {
       const loadedHotkeys = await loadHotkeysFromRegistry(filePath);
       setHotkeys(loadedHotkeys);
     } catch (err) {
-      setError(err as HotkeyErrorInfo | Error);
+      setError(err as Error);
       setHotkeys([]);
     } finally {
       setIsLoading(false);

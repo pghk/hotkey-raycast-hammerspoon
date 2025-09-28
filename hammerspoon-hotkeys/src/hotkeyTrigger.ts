@@ -1,18 +1,16 @@
 /**
- * Utility functions for triggering Hammerspoon hotkeys via URL schemes
+ * Hammerspoon hotkey triggering functions
  */
 
-import { Hotkey, TriggerOptions, TriggerResult, HotkeyError, HotkeyErrorInfo } from "../types";
-import { formatKeyCombo } from "./hotkeyProcessor";
+import { Hotkey, TriggerOptions, TriggerResult } from "./types";
 
 /**
  * Creates a Hammerspoon URL for triggering a hotkey action
  */
 export function createHammerspoonUrl(action: string, mode?: string): string {
   const baseUrl = "hammerspoon://";
-
-  // Construct the URL with action parameter
   const url = new URL(baseUrl);
+
   url.searchParams.set("action", action);
 
   if (mode && mode !== "global") {
@@ -36,37 +34,21 @@ export async function triggerHotkey(hotkey: Hotkey, options?: Partial<TriggerOpt
 
     const url = createHammerspoonUrl(triggerOptions.action, triggerOptions.mode);
 
-    // In Raycast environment, this would use the actual API
-    // For now, we'll simulate the trigger
-    console.log(`Triggering hotkey: ${formatKeyCombo(hotkey.key, hotkey.modifiers)} (${hotkey.description})`);
-    console.log(`URL: ${url}`);
-
-    // Simulate success
     return {
       success: true,
       url,
     };
   } catch (error) {
-    const hotkeyError: HotkeyErrorInfo = {
-      type: HotkeyError.ACTION_TRIGGER_FAILED,
-      message: "Failed to trigger hotkey",
-      details: `Could not trigger action "${hotkey.action}" in mode "${hotkey.mode}"`,
-      originalError: error as Error,
-    };
-
     return {
       success: false,
-      error: hotkeyError,
+      error: {
+        type: "ACTION_TRIGGER_FAILED",
+        message: "Failed to trigger hotkey",
+        details: `Could not trigger action "${hotkey.action}" in mode "${hotkey.mode}"`,
+        originalError: error as Error,
+      },
     };
   }
-}
-
-/**
- * Creates a formatted display string for a hotkey trigger
- */
-export function formatTriggerInfo(hotkey: Hotkey): string {
-  const mode = hotkey.mode === "global" ? "" : ` (${hotkey.mode})`;
-  return `${formatKeyCombo(hotkey.key, hotkey.modifiers)}: ${hotkey.description}${mode}`;
 }
 
 /**

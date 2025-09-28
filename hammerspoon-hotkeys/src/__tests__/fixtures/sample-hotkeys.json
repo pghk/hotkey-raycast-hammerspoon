@@ -7,143 +7,24 @@
     "action": "reload"
   },
   {
-    "key": "C",
-    "modifiers": ["cmd", "alt"],
-    "description": "Open Hammerspoon Console",
-    "mode": "global",
-    "action": "console"
-  },
-  {
-    "key": "W",
-    "modifiers": ["cmd", "alt"],
-    "description": "Enter Window Management Mode",
-    "mode": "global",
-    "action": "enterWindowMode"
-  },
-  {
-    "key": "T",
-    "modifiers": ["cmd", "alt"],
-    "description": "Enter Text Expansion Mode",
-    "mode": "global",
-    "action": "enterTextMode"
-  },
-  {
     "key": "H",
     "modifiers": ["shift"],
-    "description": "Maximize Window Left Half",
+    "description": "Left Half",
     "mode": "windowMode",
     "action": "leftHalf"
   },
   {
-    "key": "L",
-    "modifiers": ["shift"],
-    "description": "Maximize Window Right Half",
-    "mode": "windowMode",
-    "action": "rightHalf"
-  },
-  {
-    "key": "K",
-    "modifiers": ["shift"],
-    "description": "Maximize Window Top Half",
-    "mode": "windowMode",
-    "action": "topHalf"
-  },
-  {
-    "key": "J",
-    "modifiers": ["shift"],
-    "description": "Maximize Window Bottom Half",
-    "mode": "windowMode",
-    "action": "bottomHalf"
-  },
-  {
-    "key": "F",
-    "modifiers": ["shift"],
-    "description": "Maximize Window Fullscreen",
-    "mode": "windowMode",
-    "action": "fullscreen"
-  },
-  {
-    "key": "C",
-    "modifiers": ["shift"],
-    "description": "Center Window",
-    "mode": "windowMode",
-    "action": "center"
-  },
-  {
-    "key": "Esc",
-    "modifiers": ["ctrl"],
-    "description": "Exit Window Mode",
-    "mode": "windowMode",
-    "action": "exitMode"
-  },
-  {
     "key": "E",
     "modifiers": ["ctrl"],
-    "description": "Expand 'email' → user@example.com",
+    "description": "Expand Email",
     "mode": "textMode",
     "action": "expandEmail"
   },
   {
-    "key": "S",
-    "modifiers": ["ctrl"],
-    "description": "Expand 'sig' → Best regards, John",
-    "mode": "textMode",
-    "action": "expandSignature"
-  },
-  {
-    "key": "D",
-    "modifiers": ["ctrl"],
-    "description": "Insert Current Date",
-    "mode": "textMode",
-    "action": "insertDate"
-  },
-  {
-    "key": "T",
-    "modifiers": ["ctrl"],
-    "description": "Insert Current Time",
-    "mode": "textMode",
-    "action": "insertTime"
-  },
-  {
-    "key": "Esc",
-    "modifiers": ["ctrl"],
-    "description": "Exit Text Mode",
-    "mode": "textMode",
-    "action": "exitMode"
-  },
-  {
-    "key": "F1",
-    "modifiers": ["cmd"],
-    "description": "",
-    "mode": "global",
-    "action": "showHelp"
-  },
-  {
-    "key": "Space",
-    "modifiers": ["alt"],
-    "description": "Special chars test: !@#$%^&*()",
-    "mode": "special-mode_123",
-    "action": "action.with.dots"
-  },
-  {
     "key": "M",
     "modifiers": ["ctrl", "alt", "cmd", "shift"],
-    "description": "Complex modifier combo",
+    "description": "Complex Combo",
     "mode": "global",
-    "action": "complexAction"
-  },
-  {
-    "key": "Return",
-    "modifiers": ["shift"],
-    "description": "Confirm Action",
-    "mode": "windowMode",
-    "action": "confirm"
-  },
-  {
-    "key": "Space",
-    "modifiers": ["ctrl"],
-    "description": "Quick Preview",
-    "mode": "textMode",
-    "action": "preview"
+    "action": "complex"
   }
 ]

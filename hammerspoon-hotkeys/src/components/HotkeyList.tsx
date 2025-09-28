@@ -5,7 +5,8 @@
 import React, { useCallback, useMemo } from "react";
 import { List, ActionPanel, Action, Icon, Clipboard } from "@raycast/api";
 import { Hotkey } from "../types";
-import { groupHotkeysByMode, formatKeyCombo } from "../utils/hotkeyProcessor";
+import { groupHotkeysByMode } from "../hotkeyFiltering";
+import { formatKeyCombo } from "../hotkeyFormatting";
 
 interface HotkeyListProps {
   hotkeys: Hotkey[];

@@ -6,9 +6,9 @@ import React from "react";
 import { showToast, Toast, open } from "@raycast/api";
 import { HotkeyList } from "./components/HotkeyList";
 import { useHotkeys } from "./hooks/useHotkeys";
-import { triggerHotkey } from "./utils/triggerUtils";
-import { formatKeyCombo } from "./utils/hotkeyProcessor";
-import { Hotkey, HotkeyErrorInfo } from "./types";
+import { triggerHotkey } from "./hotkeyTrigger";
+import { formatKeyCombo } from "./hotkeyFormatting";
+import { Hotkey } from "./types";
 
 export default function Command() {
   const { filteredHotkeys, isLoading, error, setSearchQuery, refresh } = useHotkeys();
@@ -31,8 +31,8 @@ export default function Command() {
         throw result.error || new Error("Unknown trigger error");
       }
     } catch (err) {
-      const error = err as HotkeyErrorInfo | Error;
-      const message = "message" in error ? error.message : (error as Error).message;
+      const error = err as Error;
+      const message = error.message;
 
       await showToast({
         style: Toast.Style.Failure,
@@ -52,16 +52,8 @@ export default function Command() {
   };
 
   // Format error message for display
-  const getErrorMessage = (error: HotkeyErrorInfo | Error | null): string | null => {
-    if (!error) return null;
-
-    if ("type" in error) {
-      // HotkeyErrorInfo
-      return error.details ? `${error.message}\n${error.details}` : error.message;
-    } else {
-      // Regular Error
-      return error.message;
-    }
+  const getErrorMessage = (error: Error | null): string | null => {
+    return error?.message || null;
   };
 
   return (

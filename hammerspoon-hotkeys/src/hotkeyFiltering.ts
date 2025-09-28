@@ -1,8 +1,9 @@
 /**
- * Hotkey data processing utilities for grouping, filtering, and formatting
+ * Hotkey filtering and organization functions
  */
 
-import { Hotkey, HotkeyCollection, HotkeyFilter, FilteredHotkeys } from "../types";
+import { Hotkey, HotkeyCollection, HotkeyFilter, FilteredHotkeys } from "./types";
+import { formatKeyCombo } from "./hotkeyFormatting";
 
 /**
  * Groups hotkeys by their mode and sorts them within each mode
@@ -52,93 +53,6 @@ export function sortHotkeys(hotkeys: Hotkey[]): Hotkey[] {
 
     return aDesc.localeCompare(bDesc);
   });
-}
-
-/**
- * Normalizes a modifier key to its symbol representation
- */
-function normalizeModifier(key: string): string {
-  const normalized = key.toLowerCase();
-
-  switch (normalized) {
-    case "cmd":
-    case "command":
-    case "⌘":
-      return "⌘";
-    case "ctrl":
-    case "control":
-    case "⌃":
-      return "⌃";
-    case "alt":
-    case "option":
-    case "⌥":
-      return "⌥";
-    case "shift":
-    case "⇧":
-      return "⇧";
-    default:
-      return key;
-  }
-}
-
-/**
- * Formats a key combination with separate key and modifiers for consistent display
- */
-export function formatKeyCombo(key: string, modifiers: [string, ...string[]]): string {
-  // Check if all four modifiers are present (special ✨ case)
-  const normalizedModifiers = modifiers.map(normalizeModifier);
-  const modifierSet = new Set(normalizedModifiers.filter((mod) => ["⌘", "⌃", "⌥", "⇧"].includes(mod)));
-
-  if (modifierSet.size === 4) {
-    return "✨";
-  }
-
-  // Format the main key
-  const formattedKey = formatSingleKey(key);
-
-  // Format modifiers - deduplicate and sort
-  const uniqueModifiers = Array.from(new Set(normalizedModifiers.filter((mod) => ["⌘", "⌃", "⌥", "⇧"].includes(mod))));
-  const formattedModifiers = uniqueModifiers.sort((a, b) => {
-    // Sort modifiers in a consistent order: ⌘ ⌃ ⌥ ⇧
-    const order = { "⌘": 0, "⌃": 1, "⌥": 2, "⇧": 3 };
-    return order[a as keyof typeof order] - order[b as keyof typeof order];
-  });
-
-  // Combine modifiers and key with spaces
-  return [...formattedModifiers, formattedKey].join(" ");
-}
-
-/**
- * Formats a single key for display
- */
-function formatSingleKey(key: string): string {
-  // Handle special key names
-  const specialKeys: Record<string, string> = {
-    return: "Return",
-    space: "Space",
-    escape: "Esc",
-    esc: "Esc",
-    tab: "Tab",
-    delete: "Delete",
-    backspace: "Backspace",
-    up: "↑",
-    down: "↓",
-    left: "←",
-    right: "→",
-  };
-
-  const lowerKey = key.toLowerCase();
-  if (specialKeys[lowerKey]) {
-    return specialKeys[lowerKey];
-  }
-
-  // Format function keys (f1 -> F1, f12 -> F12)
-  if (/^f\d+$/i.test(key)) {
-    return key.toUpperCase();
-  }
-
-  // Return the key as-is for regular characters
-  return key;
 }
 
 /**
