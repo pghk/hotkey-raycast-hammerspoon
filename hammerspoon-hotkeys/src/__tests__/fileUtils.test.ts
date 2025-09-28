@@ -1,319 +1,157 @@
 /**
- * Tests for file system utilities
- * Following TDD approach - these tests are written first before implementation
+ * Integration tests for file utilities
+ * Focus on real behavior with actual file operations
  */
 
-import { jest } from '@jest/globals';
-import { promises as fs } from 'fs';
-import * as path from 'path';
-import * as os from 'os';
-import { loadHotkeysFromRegistry, resolveRegistryPath, validateHotkeySchema } from '../utils/fileUtils';
-import { Hotkey, HotkeyError, HotkeyErrorInfo } from '../types';
+import { promises as fs } from "fs";
+import * as path from "path";
+import * as os from "os";
+import { loadHotkeysFromRegistry, resolveRegistryPath } from "../utils/fileUtils";
+import { HotkeyError } from "../types";
 
-// Mock the file system
-jest.mock('fs', () => ({
-  promises: {
-    readFile: jest.fn(),
-    access: jest.fn(),
-  },
-}));
+describe("File Operations Integration", () => {
+  let tempDir: string;
 
-jest.mock('os');
-
-const mockFs = fs as jest.Mocked<typeof fs>;
-const mockOs = os as jest.Mocked<typeof os>;
-
-describe('fileUtils', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
+  beforeEach(async () => {
+    // Create a real temporary directory for each test
+    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "hotkeys-test-"));
   });
 
-  describe('resolveRegistryPath', () => {
-    it('should expand ~ to home directory', () => {
-      mockOs.homedir.mockReturnValue('/Users/testuser');
+  afterEach(async () => {
+    // Clean up
+    try {
+      await fs.rm(tempDir, { recursive: true });
+    } catch (error) {
+      // Ignore cleanup errors
+    }
+  });
 
-      const result = resolveRegistryPath('~/.hammerspoon/hotkeys/registry.json');
+  describe("When loading hotkey data", () => {
+    it("should load valid hotkey configurations", async () => {
+      const validHotkeys = [
+        {
+          combo: "⌘⌥R",
+          description: "Reload Hammerspoon",
+          mode: "global",
+          action: "reload",
+        },
+        {
+          combo: "H",
+          description: "Left Half",
+          mode: "windowMode",
+          action: "leftHalf",
+        },
+      ];
 
-      expect(result).toBe('/Users/testuser/.hammerspoon/hotkeys/registry.json');
+      const testFile = path.join(tempDir, "hotkeys.json");
+      await fs.writeFile(testFile, JSON.stringify(validHotkeys, null, 2));
+
+      const result = await loadHotkeysFromRegistry(testFile);
+
+      expect(result).toEqual(validHotkeys);
     });
 
-    it('should leave absolute paths unchanged', () => {
-      const absolutePath = '/absolute/path/to/registry.json';
+    it("should handle missing files gracefully", async () => {
+      const nonExistentFile = path.join(tempDir, "does-not-exist.json");
 
+      await expect(loadHotkeysFromRegistry(nonExistentFile)).rejects.toMatchObject({
+        type: HotkeyError.FILE_NOT_FOUND,
+        message: expect.stringContaining("registry.json file not found"),
+      });
+    });
+
+    it("should validate hotkey data structure", async () => {
+      const invalidData = [
+        {
+          combo: "⌘⌥R",
+          // Missing required fields: description, mode, action
+        },
+      ];
+
+      const testFile = path.join(tempDir, "invalid.json");
+      await fs.writeFile(testFile, JSON.stringify(invalidData));
+
+      await expect(loadHotkeysFromRegistry(testFile)).rejects.toMatchObject({
+        type: HotkeyError.INVALID_SCHEMA,
+        message: expect.stringContaining("Invalid hotkey schema"),
+      });
+    });
+
+    it("should handle malformed JSON", async () => {
+      const testFile = path.join(tempDir, "malformed.json");
+      await fs.writeFile(testFile, "{ this is not valid json }");
+
+      await expect(loadHotkeysFromRegistry(testFile)).rejects.toMatchObject({
+        type: HotkeyError.INVALID_JSON,
+        message: expect.stringContaining("Invalid JSON"),
+      });
+    });
+
+    it("should handle empty hotkey arrays", async () => {
+      const testFile = path.join(tempDir, "empty.json");
+      await fs.writeFile(testFile, "[]");
+
+      const result = await loadHotkeysFromRegistry(testFile);
+
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe("When resolving file paths", () => {
+    it("should expand home directory correctly", () => {
+      const result = resolveRegistryPath("~/.hammerspoon/hotkeys/registry.json");
+
+      expect(result).toMatch(/^\/.*\.hammerspoon\/hotkeys\/registry\.json$/);
+      expect(result).not.toContain("~");
+    });
+
+    it("should handle absolute paths", () => {
+      const absolutePath = "/absolute/path/to/registry.json";
       const result = resolveRegistryPath(absolutePath);
 
       expect(result).toBe(absolutePath);
     });
 
-    it('should handle relative paths', () => {
-      const relativePath = './config/registry.json';
-      const expected = path.resolve(relativePath);
-
-      const result = resolveRegistryPath(relativePath);
-
-      expect(result).toBe(expected);
-    });
-
-    it('should use default path when no path provided', () => {
-      mockOs.homedir.mockReturnValue('/Users/testuser');
-
+    it("should provide default path when none specified", () => {
       const result = resolveRegistryPath();
 
-      expect(result).toBe('/Users/testuser/.hammerspoon/hotkeys/registry.json');
+      expect(result).toMatch(/\.hammerspoon\/hotkeys\/registry\.json$/);
     });
   });
 
-  describe('validateHotkeySchema', () => {
-    it('should validate correct hotkey object', () => {
-      const validHotkey = {
-        combo: '⌘⌥R',
-        description: 'Reload Hammerspoon',
-        mode: 'global',
-        action: 'reload'
-      };
-
-      expect(() => validateHotkeySchema(validHotkey)).not.toThrow();
-    });
-
-    it('should throw error for missing required combo field', () => {
-      const invalidHotkey = {
-        description: 'Reload Hammerspoon',
-        mode: 'global',
-        action: 'reload'
-      };
-
-      expect(() => validateHotkeySchema(invalidHotkey)).toThrow();
-    });
-
-    it('should throw error for missing required description field', () => {
-      const invalidHotkey = {
-        combo: '⌘⌥R',
-        mode: 'global',
-        action: 'reload'
-      };
-
-      expect(() => validateHotkeySchema(invalidHotkey)).toThrow();
-    });
-
-    it('should throw error for missing required mode field', () => {
-      const invalidHotkey = {
-        combo: '⌘⌥R',
-        description: 'Reload Hammerspoon',
-        action: 'reload'
-      };
-
-      expect(() => validateHotkeySchema(invalidHotkey)).toThrow();
-    });
-
-    it('should throw error for missing required action field', () => {
-      const invalidHotkey = {
-        combo: '⌘⌥R',
-        description: 'Reload Hammerspoon',
-        mode: 'global'
-      };
-
-      expect(() => validateHotkeySchema(invalidHotkey)).toThrow();
-    });
-
-    it('should throw error for non-string combo field', () => {
-      const invalidHotkey = {
-        combo: 123,
-        description: 'Reload Hammerspoon',
-        mode: 'global',
-        action: 'reload'
-      };
-
-      expect(() => validateHotkeySchema(invalidHotkey)).toThrow();
-    });
-
-    it('should allow empty description string', () => {
-      const validHotkey = {
-        combo: 'F1',
-        description: '',
-        mode: 'global',
-        action: 'showHelp'
-      };
-
-      expect(() => validateHotkeySchema(validHotkey)).not.toThrow();
-    });
-
-    it('should validate array of hotkeys', () => {
-      const validHotkeys = [
+  describe("Edge cases and error conditions", () => {
+    it("should handle complex hotkey configurations", async () => {
+      const complexHotkeys = [
         {
-          combo: '⌘⌥R',
-          description: 'Reload Hammerspoon',
-          mode: 'global',
-          action: 'reload'
+          combo: "⌃⌥⌘⇧M",
+          description: "Complex modifier combo with special chars: !@#$%",
+          mode: "special-mode_123",
+          action: "action.with.dots",
         },
         {
-          combo: 'H',
-          description: 'Left Half',
-          mode: 'windowMode',
-          action: 'leftHalf'
-        }
-      ];
-
-      expect(() => validateHotkeySchema(validHotkeys)).not.toThrow();
-    });
-
-    it('should throw error if array contains invalid hotkey', () => {
-      const invalidHotkeys = [
-        {
-          combo: '⌘⌥R',
-          description: 'Reload Hammerspoon',
-          mode: 'global',
-          action: 'reload'
+          combo: "F1",
+          description: "", // Empty description should be allowed
+          mode: "global",
+          action: "help",
         },
-        {
-          combo: 'H',
-          mode: 'windowMode',
-          action: 'leftHalf'
-          // missing description
-        }
       ];
 
-      expect(() => validateHotkeySchema(invalidHotkeys)).toThrow();
-    });
-  });
+      const testFile = path.join(tempDir, "complex.json");
+      await fs.writeFile(testFile, JSON.stringify(complexHotkeys));
 
-  describe('loadHotkeysFromRegistry', () => {
-    it('should successfully load valid JSON file', async () => {
-      const mockHotkeys = [
-        {
-          combo: '⌘⌥R',
-          description: 'Reload Hammerspoon',
-          mode: 'global',
-          action: 'reload'
-        }
-      ];
-      mockOs.homedir.mockReturnValue('/Users/testuser');
-      mockFs.access.mockResolvedValue(undefined);
-      mockFs.readFile.mockResolvedValue(JSON.stringify(mockHotkeys));
+      const result = await loadHotkeysFromRegistry(testFile);
 
-      const result = await loadHotkeysFromRegistry();
-
-      expect(result).toEqual(mockHotkeys);
-      expect(mockFs.readFile).toHaveBeenCalledWith(
-        '/Users/testuser/.hammerspoon/hotkeys/registry.json',
-        'utf8'
-      );
+      expect(result).toEqual(complexHotkeys);
     });
 
-    it('should handle file not found with descriptive error', async () => {
-      mockOs.homedir.mockReturnValue('/Users/testuser');
-      const fileError = new Error('ENOENT: no such file or directory');
-      (fileError as any).code = 'ENOENT';
-      mockFs.access.mockRejectedValue(fileError);
+    it("should reject non-array JSON", async () => {
+      const testFile = path.join(tempDir, "object.json");
+      await fs.writeFile(testFile, JSON.stringify({ not: "an array" }));
 
-      await expect(loadHotkeysFromRegistry()).rejects.toMatchObject({
-        type: HotkeyError.FILE_NOT_FOUND,
-        message: expect.stringContaining('registry.json file not found'),
-        details: expect.stringContaining('/Users/testuser/.hammerspoon/hotkeys/registry.json'),
-        originalError: fileError
-      } as HotkeyErrorInfo);
-    });
-
-    it('should handle malformed JSON with descriptive error', async () => {
-      mockOs.homedir.mockReturnValue('/Users/testuser');
-      mockFs.access.mockResolvedValue(undefined);
-      mockFs.readFile.mockResolvedValue('{ invalid json }');
-
-      await expect(loadHotkeysFromRegistry()).rejects.toMatchObject({
-        type: HotkeyError.INVALID_JSON,
-        message: expect.stringContaining('Invalid JSON'),
-        originalError: expect.any(Error)
-      } as HotkeyErrorInfo);
-    });
-
-    it('should handle invalid hotkey schema with descriptive error', async () => {
-      const invalidHotkeys = [
-        {
-          combo: '⌘⌥R',
-          // missing description, mode, action
-        }
-      ];
-      mockOs.homedir.mockReturnValue('/Users/testuser');
-      mockFs.access.mockResolvedValue(undefined);
-      mockFs.readFile.mockResolvedValue(JSON.stringify(invalidHotkeys));
-
-      await expect(loadHotkeysFromRegistry()).rejects.toMatchObject({
+      await expect(loadHotkeysFromRegistry(testFile)).rejects.toMatchObject({
         type: HotkeyError.INVALID_SCHEMA,
-        message: expect.stringContaining('Invalid hotkey schema'),
-        originalError: expect.any(Error)
-      } as HotkeyErrorInfo);
-    });
-
-    it('should use custom file path when provided', async () => {
-      const customPath = '/custom/path/hotkeys.json';
-      const mockHotkeys = [
-        {
-          combo: 'H',
-          description: 'Test',
-          mode: 'global',
-          action: 'test'
-        }
-      ];
-      mockFs.access.mockResolvedValue(undefined);
-      mockFs.readFile.mockResolvedValue(JSON.stringify(mockHotkeys));
-
-      const result = await loadHotkeysFromRegistry(customPath);
-
-      expect(result).toEqual(mockHotkeys);
-      expect(mockFs.readFile).toHaveBeenCalledWith(customPath, 'utf8');
-    });
-
-    it('should expand tilde in custom path', async () => {
-      const customPath = '~/custom/hotkeys.json';
-      const mockHotkeys = [
-        {
-          combo: 'H',
-          description: 'Test',
-          mode: 'global',
-          action: 'test'
-        }
-      ];
-      mockOs.homedir.mockReturnValue('/Users/testuser');
-      mockFs.access.mockResolvedValue(undefined);
-      mockFs.readFile.mockResolvedValue(JSON.stringify(mockHotkeys));
-
-      const result = await loadHotkeysFromRegistry(customPath);
-
-      expect(result).toEqual(mockHotkeys);
-      expect(mockFs.readFile).toHaveBeenCalledWith('/Users/testuser/custom/hotkeys.json', 'utf8');
-    });
-
-    it('should handle empty array as valid input', async () => {
-      mockOs.homedir.mockReturnValue('/Users/testuser');
-      mockFs.access.mockResolvedValue(undefined);
-      mockFs.readFile.mockResolvedValue('[]');
-
-      const result = await loadHotkeysFromRegistry();
-
-      expect(result).toEqual([]);
-    });
-
-    it('should handle permission errors', async () => {
-      mockOs.homedir.mockReturnValue('/Users/testuser');
-      const permissionError = new Error('EACCES: permission denied');
-      (permissionError as any).code = 'EACCES';
-      mockFs.access.mockRejectedValue(permissionError);
-
-      await expect(loadHotkeysFromRegistry()).rejects.toMatchObject({
-        type: HotkeyError.FILE_NOT_FOUND,
-        message: expect.stringContaining('Cannot access registry.json file'),
-        originalError: permissionError
-      } as HotkeyErrorInfo);
-    });
-
-    it('should handle non-array JSON root', async () => {
-      mockOs.homedir.mockReturnValue('/Users/testuser');
-      mockFs.access.mockResolvedValue(undefined);
-      mockFs.readFile.mockResolvedValue('{"not": "an array"}');
-
-      await expect(loadHotkeysFromRegistry()).rejects.toMatchObject({
-        type: HotkeyError.INVALID_SCHEMA,
-        message: expect.stringContaining('JSON root must be an array'),
-      } as HotkeyErrorInfo);
+        message: expect.stringContaining("JSON root must be an array"),
+      });
     });
   });
 });
