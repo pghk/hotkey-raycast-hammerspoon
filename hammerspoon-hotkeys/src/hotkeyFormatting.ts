@@ -36,13 +36,13 @@ function normalizeModifier(key: string): string {
  */
 function formatSingleKey(key: string): string {
   const specialKeys: Record<string, string> = {
-    return: "Return",
-    space: "Space",
-    escape: "Esc",
-    esc: "Esc",
-    tab: "Tab",
-    delete: "Delete",
-    backspace: "Backspace",
+    return: "⏎",
+    space: "␣",
+    escape: "⎋",
+    esc: "⎋",
+    tab: "⇥",
+    delete: "⌦",
+    backspace: "⌫",
     up: "↑",
     down: "↓",
     left: "←",
@@ -59,22 +59,36 @@ function formatSingleKey(key: string): string {
     return key.toUpperCase();
   }
 
-  return key;
+  // Return key letters in uppercase
+  return key.toUpperCase();
 }
 
 /**
  * Formats a key combination for consistent display
  */
 export function formatKeyCombo(key: string, modifiers: [string, ...string[]]): string {
-  // Check if all four modifiers are present (special ✨ case)
+  // Check if all four modifiers are present (special ✦ case)
   const normalizedModifiers = modifiers.map(normalizeModifier);
   const modifierSet = new Set(normalizedModifiers.filter((mod) => ["⌘", "⌃", "⌥", "⇧"].includes(mod)));
 
-  if (modifierSet.size === 4) {
-    return "✨";
+  const formattedKey = formatSingleKey(key);
+
+  // Check for shift, control, and option combination (✧ case)
+  if (modifierSet.has("⇧") && modifierSet.has("⌃") && modifierSet.has("⌥")) {
+    // If all four modifiers are present, use ✦ with key
+    if (modifierSet.size === 4) {
+      return `✦ ${formattedKey}`;
+    }
+    // If only shift, control, and option are present, use ✧ with key
+    else if (modifierSet.size === 3) {
+      return `✧ ${formattedKey}`;
+    }
   }
 
-  const formattedKey = formatSingleKey(key);
+  // If all four modifiers are present but not the shift+ctrl+option combo, use ✦ with key
+  if (modifierSet.size === 4) {
+    return `✦ ${formattedKey}`;
+  }
 
   // Format modifiers - deduplicate and sort
   const uniqueModifiers = Array.from(new Set(normalizedModifiers.filter((mod) => ["⌘", "⌃", "⌥", "⇧"].includes(mod))));
