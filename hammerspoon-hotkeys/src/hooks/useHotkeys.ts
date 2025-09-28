@@ -2,10 +2,10 @@
  * Custom hook for managing Hammerspoon hotkeys data
  */
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Hotkey, HotkeyCollection, FilteredHotkeys, HotkeyErrorInfo } from '../types';
-import { loadHotkeysFromRegistry } from '../utils/fileUtils';
-import { groupHotkeysByMode, filterHotkeys } from '../utils/hotkeyProcessor';
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { Hotkey, HotkeyCollection, FilteredHotkeys, HotkeyErrorInfo } from "../types";
+import { loadHotkeysFromRegistry } from "../utils/fileUtils";
+import { groupHotkeysByMode, filterHotkeys } from "../utils/hotkeyProcessor";
 
 export interface UseHotkeysResult {
   hotkeys: Hotkey[];
@@ -22,7 +22,7 @@ export function useHotkeys(filePath?: string): UseHotkeysResult {
   const [hotkeys, setHotkeys] = useState<Hotkey[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<HotkeyErrorInfo | Error | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
 
   const loadHotkeys = useCallback(async () => {
     setIsLoading(true);

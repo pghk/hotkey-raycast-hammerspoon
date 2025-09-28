@@ -1,89 +1,76 @@
-import { ActionPanel, Action, List } from "@raycast/api";
-import { useFetch } from "@raycast/utils";
-import { useState } from "react";
-import { URLSearchParams } from "node:url";
+/**
+ * Main command entry point for Hammerspoon Hotkeys Raycast extension
+ */
+
+import React from "react";
+import { showToast, Toast, open } from "@raycast/api";
+import { HotkeyList } from "./components/HotkeyList";
+import { useHotkeys } from "./hooks/useHotkeys";
+import { triggerHotkey } from "./utils/triggerUtils";
+import { Hotkey, HotkeyErrorInfo } from "./types";
 
 export default function Command() {
-  const [searchText, setSearchText] = useState("");
-  const { data, isLoading } = useFetch(
-    "https://api.npms.io/v2/search?" +
-      // send the search query to the API
-      new URLSearchParams({ q: searchText.length === 0 ? "@raycast/api" : searchText }),
-    {
-      parseResponse: parseFetchResponse,
-    },
-  );
+  const { filteredHotkeys, isLoading, error, setSearchQuery, refresh } = useHotkeys();
 
-  return (
-    <List
-      isLoading={isLoading}
-      onSearchTextChange={setSearchText}
-      searchBarPlaceholder="Search npm packages..."
-      throttle
-    >
-      <List.Section title="Results" subtitle={data?.length + ""}>
-        {data?.map((searchResult) => <SearchListItem key={searchResult.name} searchResult={searchResult} />)}
-      </List.Section>
-    </List>
-  );
-}
+  const handleTriggerHotkey = async (hotkey: Hotkey) => {
+    try {
+      const result = await triggerHotkey(hotkey);
 
-function SearchListItem({ searchResult }: { searchResult: SearchResult }) {
-  return (
-    <List.Item
-      title={searchResult.name}
-      subtitle={searchResult.description}
-      accessories={[{ text: searchResult.username }]}
-      actions={
-        <ActionPanel>
-          <ActionPanel.Section>
-            <Action.OpenInBrowser title="Open in Browser" url={searchResult.url} />
-          </ActionPanel.Section>
-          <ActionPanel.Section>
-            <Action.CopyToClipboard
-              title="Copy Install Command"
-              content={`npm install ${searchResult.name}`}
-              shortcut={{ modifiers: ["cmd"], key: "." }}
-            />
-          </ActionPanel.Section>
-        </ActionPanel>
+      if (result.success && result.url) {
+        // Open the Hammerspoon URL to trigger the hotkey
+        await open(result.url);
+
+        // Show success toast
+        await showToast({
+          style: Toast.Style.Success,
+          title: "Hotkey Triggered",
+          message: `${hotkey.combo}: ${hotkey.description}`,
+        });
+      } else {
+        throw result.error || new Error("Unknown trigger error");
       }
+    } catch (err) {
+      const error = err as HotkeyErrorInfo | Error;
+      const message = "message" in error ? error.message : (error as Error).message;
+
+      await showToast({
+        style: Toast.Style.Failure,
+        title: "Failed to Trigger Hotkey",
+        message: message,
+      });
+    }
+  };
+
+  const handleRefresh = async () => {
+    refresh();
+    await showToast({
+      style: Toast.Style.Success,
+      title: "Refreshed",
+      message: "Hotkey registry reloaded",
+    });
+  };
+
+  // Format error message for display
+  const getErrorMessage = (error: HotkeyErrorInfo | Error | null): string | null => {
+    if (!error) return null;
+
+    if ("type" in error) {
+      // HotkeyErrorInfo
+      return error.details ? `${error.message}\n${error.details}` : error.message;
+    } else {
+      // Regular Error
+      return error.message;
+    }
+  };
+
+  return (
+    <HotkeyList
+      hotkeys={filteredHotkeys.hotkeys}
+      isLoading={isLoading}
+      error={getErrorMessage(error)}
+      onTriggerHotkey={handleTriggerHotkey}
+      onRefresh={handleRefresh}
+      onSearchChange={setSearchQuery}
     />
   );
-}
-
-/** Parse the response from the fetch query into something we can display */
-async function parseFetchResponse(response: Response) {
-  const json = (await response.json()) as
-    | {
-        results: {
-          package: {
-            name: string;
-            description?: string;
-            publisher?: { username: string };
-            links: { npm: string };
-          };
-        }[];
-      }
-    | { code: string; message: string };
-
-  if (!response.ok || "message" in json) {
-    throw new Error("message" in json ? json.message : response.statusText);
-  }
-
-  return json.results.map((result) => {
-    return {
-      name: result.package.name,
-      description: result.package.description,
-      username: result.package.publisher?.username,
-      url: result.package.links.npm,
-    } as SearchResult;
-  });
-}
-
-interface SearchResult {
-  name: string;
-  description?: string;
-  username?: string;
-  url: string;
 }

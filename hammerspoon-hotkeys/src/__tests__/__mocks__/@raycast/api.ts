@@ -2,15 +2,19 @@
  * Mock implementation of @raycast/api for testing
  */
 
-import { ReactNode } from 'react';
+import { ReactNode } from "react";
 
 export const ActionPanel = {
   Section: ({ children }: { children: ReactNode }) => ({ children }),
 };
 
 export const Action = {
-  OpenInBrowser: ({ title, url }: { title: string; url: string }) => ({ title, url, type: 'OpenInBrowser' }),
-  CopyToClipboard: ({ title, content }: { title: string; content: string }) => ({ title, content, type: 'CopyToClipboard' }),
+  OpenInBrowser: ({ title, url }: { title: string; url: string }) => ({ title, url, type: "OpenInBrowser" }),
+  CopyToClipboard: ({ title, content }: { title: string; content: string }) => ({
+    title,
+    content,
+    type: "CopyToClipboard",
+  }),
 };
 
 export const List = ({
@@ -18,7 +22,7 @@ export const List = ({
   isLoading,
   onSearchTextChange,
   searchBarPlaceholder,
-  throttle
+  throttle,
 }: {
   children: ReactNode;
   isLoading?: boolean;
@@ -31,14 +35,14 @@ export const List = ({
   onSearchTextChange,
   searchBarPlaceholder,
   throttle,
-  type: 'List'
+  type: "List",
 });
 
 List.Item = ({
   title,
   subtitle,
   accessories,
-  actions
+  actions,
 }: {
   title: string;
   subtitle?: string;
@@ -49,30 +53,22 @@ List.Item = ({
   subtitle,
   accessories,
   actions,
-  type: 'List.Item'
+  type: "List.Item",
 });
 
-List.Section = ({
-  title,
-  subtitle,
-  children
-}: {
-  title?: string;
-  subtitle?: string;
-  children: ReactNode;
-}) => ({
+List.Section = ({ title, subtitle, children }: { title?: string; subtitle?: string; children: ReactNode }) => ({
   title,
   subtitle,
   children,
-  type: 'List.Section'
+  type: "List.Section",
 });
 
 export const showToast = jest.fn();
 
 export const Toast = {
   Style: {
-    Success: 'success',
-    Failure: 'failure',
+    Success: "success",
+    Failure: "failure",
   },
 };
 
@@ -92,6 +88,6 @@ export const Clipboard = {
 
 export const environment = {
   isDevelopment: true,
-  raycastVersion: '1.103.2',
-  extensionName: 'hammerspoon-hotkeys',
+  raycastVersion: "1.103.2",
+  extensionName: "hammerspoon-hotkeys",
 };

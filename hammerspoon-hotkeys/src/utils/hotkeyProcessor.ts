@@ -2,7 +2,7 @@
  * Hotkey data processing utilities for grouping, filtering, and formatting
  */
 
-import { Hotkey, HotkeyCollection, HotkeyFilter, FilteredHotkeys } from '../types';
+import { Hotkey, HotkeyCollection, HotkeyFilter, FilteredHotkeys } from "../types";
 
 /**
  * Groups hotkeys by their mode and sorts them within each mode
@@ -12,7 +12,7 @@ export function groupHotkeysByMode(hotkeys: Hotkey[]): HotkeyCollection {
     return {
       byMode: {},
       all: [],
-      count: 0
+      count: 0,
     };
   }
 
@@ -34,7 +34,7 @@ export function groupHotkeysByMode(hotkeys: Hotkey[]): HotkeyCollection {
   return {
     byMode,
     all: [...hotkeys],
-    count: hotkeys.length
+    count: hotkeys.length,
   };
 }
 
@@ -47,8 +47,8 @@ export function sortHotkeys(hotkeys: Hotkey[]): Hotkey[] {
     const bDesc = b.description.toLowerCase();
 
     // Empty descriptions come first
-    if (aDesc === '' && bDesc !== '') return -1;
-    if (aDesc !== '' && bDesc === '') return 1;
+    if (aDesc === "" && bDesc !== "") return -1;
+    if (aDesc !== "" && bDesc === "") return 1;
 
     return aDesc.localeCompare(bDesc);
   });
@@ -58,7 +58,7 @@ export function sortHotkeys(hotkeys: Hotkey[]): Hotkey[] {
  * Formats a key combination for consistent display
  */
 export function formatKeyCombo(combo: string): string {
-  if (!combo || combo.trim() === '') {
+  if (!combo || combo.trim() === "") {
     return combo;
   }
 
@@ -66,40 +66,40 @@ export function formatKeyCombo(combo: string): string {
 
   // Replace modifier abbreviations with symbols
   const modifierMap: Record<string, string> = {
-    'cmd': '⌘',
-    'alt': '⌥',
-    'opt': '⌥',
-    'ctrl': '⌃',
-    'shift': '⇧'
+    cmd: "⌘",
+    alt: "⌥",
+    opt: "⌥",
+    ctrl: "⌃",
+    shift: "⇧",
   };
 
   // Replace modifiers (case-insensitive)
   for (const [abbrev, symbol] of Object.entries(modifierMap)) {
-    const regex = new RegExp(`\\b${abbrev}\\+`, 'gi');
+    const regex = new RegExp(`\\b${abbrev}\\+`, "gi");
     formatted = formatted.replace(regex, symbol);
   }
 
   // Replace special key names
   const specialKeys: Record<string, string> = {
-    'return': 'Return',
-    'space': 'Space',
-    'escape': 'Esc',
-    'tab': 'Tab',
-    'delete': 'Delete',
-    'backspace': 'Backspace',
-    'up': '↑',
-    'down': '↓',
-    'left': '←',
-    'right': '→'
+    return: "Return",
+    space: "Space",
+    escape: "Esc",
+    tab: "Tab",
+    delete: "Delete",
+    backspace: "Backspace",
+    up: "↑",
+    down: "↓",
+    left: "←",
+    right: "→",
   };
 
   for (const [key, display] of Object.entries(specialKeys)) {
-    const regex = new RegExp(`\\b${key}\\b`, 'gi');
+    const regex = new RegExp(`\\b${key}\\b`, "gi");
     formatted = formatted.replace(regex, display);
   }
 
   // Format function keys (f1 -> F1, f12 -> F12)
-  formatted = formatted.replace(/\bf(\d+)\b/gi, 'F$1');
+  formatted = formatted.replace(/\bf(\d+)\b/gi, "F$1");
 
   return formatted;
 }
@@ -112,28 +112,25 @@ export function filterHotkeys(hotkeys: Hotkey[], filter: HotkeyFilter): Filtered
 
   // Filter by mode
   if (filter.mode) {
-    filtered = filtered.filter(hotkey => hotkey.mode === filter.mode);
+    filtered = filtered.filter((hotkey) => hotkey.mode === filter.mode);
   }
 
   // Filter for global only
   if (filter.globalOnly) {
-    filtered = filtered.filter(hotkey => hotkey.mode === 'global');
+    filtered = filtered.filter((hotkey) => hotkey.mode === "global");
   }
 
   // Filter by search query
-  if (filter.searchQuery && filter.searchQuery.trim() !== '') {
+  if (filter.searchQuery && filter.searchQuery.trim() !== "") {
     const query = filter.searchQuery.toLowerCase().trim();
 
-    filtered = filtered.filter(hotkey => {
+    filtered = filtered.filter((hotkey) => {
       const combo = hotkey.combo.toLowerCase();
       const description = hotkey.description.toLowerCase();
       const mode = hotkey.mode.toLowerCase();
       const action = hotkey.action.toLowerCase();
 
-      return combo.includes(query) ||
-             description.includes(query) ||
-             mode.includes(query) ||
-             action.includes(query);
+      return combo.includes(query) || description.includes(query) || mode.includes(query) || action.includes(query);
     });
 
     // Sort by relevance: exact matches first, then partial matches
@@ -175,6 +172,6 @@ export function filterHotkeys(hotkeys: Hotkey[], filter: HotkeyFilter): Filtered
   return {
     hotkeys: filtered,
     count: filtered.length,
-    appliedFilter: filter
+    appliedFilter: filter,
   };
 }

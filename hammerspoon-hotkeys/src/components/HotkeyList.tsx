@@ -2,10 +2,10 @@
  * HotkeyList component for displaying and managing Hammerspoon hotkeys
  */
 
-import React, { useState, useCallback, useMemo } from 'react';
-import { List, ActionPanel, Action, Icon } from '@raycast/api';
-import { Hotkey } from '../types';
-import { groupHotkeysByMode, formatKeyCombo } from '../utils/hotkeyProcessor';
+import React, { useCallback, useMemo } from "react";
+import { List, ActionPanel, Action, Icon, Clipboard } from "@raycast/api";
+import { Hotkey } from "../types";
+import { groupHotkeysByMode, formatKeyCombo } from "../utils/hotkeyProcessor";
 
 interface HotkeyListProps {
   hotkeys: Hotkey[];
@@ -16,20 +16,13 @@ interface HotkeyListProps {
   onSearchChange?: (query: string) => void;
 }
 
-export function HotkeyList({
-  hotkeys,
-  isLoading,
-  error,
-  onTriggerHotkey,
-  onRefresh,
-  onSearchChange,
-}: HotkeyListProps) {
-  const [searchText, setSearchText] = useState('');
-
-  const handleSearchTextChange = useCallback((text: string) => {
-    setSearchText(text);
-    onSearchChange?.(text);
-  }, [onSearchChange]);
+export function HotkeyList({ hotkeys, isLoading, error, onTriggerHotkey, onRefresh, onSearchChange }: HotkeyListProps) {
+  const handleSearchTextChange = useCallback(
+    (text: string) => {
+      onSearchChange?.(text);
+    },
+    [onSearchChange],
+  );
 
   const groupedHotkeys = useMemo(() => {
     return groupHotkeysByMode(hotkeys);
@@ -37,11 +30,11 @@ export function HotkeyList({
 
   const getModeIcon = (mode: string) => {
     switch (mode) {
-      case 'global':
+      case "global":
         return Icon.Globe;
-      case 'windowMode':
+      case "windowMode":
         return Icon.Window;
-      case 'textMode':
+      case "textMode":
         return Icon.Text;
       default:
         return Icon.Circle;
@@ -50,22 +43,22 @@ export function HotkeyList({
 
   const getModeName = (mode: string) => {
     switch (mode) {
-      case 'global':
-        return 'Global';
-      case 'windowMode':
-        return 'Window Mode';
-      case 'textMode':
-        return 'Text Mode';
+      case "global":
+        return "Global";
+      case "windowMode":
+        return "Window Mode";
+      case "textMode":
+        return "Text Mode";
       default:
-        return mode.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+        return mode.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase());
     }
   };
 
   const sortedModes = useMemo(() => {
     const modes = Object.keys(groupedHotkeys.byMode);
     return modes.sort((a, b) => {
-      if (a === 'global') return -1;
-      if (b === 'global') return 1;
+      if (a === "global") return -1;
+      if (b === "global") return 1;
       return a.localeCompare(b);
     });
   }, [groupedHotkeys]);
@@ -79,11 +72,7 @@ export function HotkeyList({
           description={error}
           actions={
             <ActionPanel>
-              <Action
-                title="Refresh"
-                icon={Icon.ArrowClockwise}
-                onAction={onRefresh}
-              />
+              <Action title="Refresh" icon={Icon.ArrowClockwise} onAction={onRefresh} />
             </ActionPanel>
           }
         />
@@ -100,11 +89,7 @@ export function HotkeyList({
           description="No hotkeys match your search criteria or the registry file is empty."
           actions={
             <ActionPanel>
-              <Action
-                title="Refresh"
-                icon={Icon.ArrowClockwise}
-                onAction={onRefresh}
-              />
+              <Action title="Refresh" icon={Icon.ArrowClockwise} onAction={onRefresh} />
             </ActionPanel>
           }
         />
@@ -134,27 +119,9 @@ export function HotkeyList({
               ]}
               actions={
                 <ActionPanel>
-                  <Action
-                    title="Trigger Hotkey"
-                    icon={Icon.Play}
-                    onAction={() => onTriggerHotkey(hotkey)}
-                  />
-                  <Action
-                    title="Copy Combo"
-                    icon={Icon.Clipboard}
-                    onAction={() => {
-                      // This would copy to clipboard in real Raycast
-                      console.log(`Copied: ${hotkey.combo}`);
-                    }}
-                  />
-                  <Action
-                    title="Copy Action"
-                    icon={Icon.Code}
-                    onAction={() => {
-                      // This would copy to clipboard in real Raycast
-                      console.log(`Copied: ${hotkey.action}`);
-                    }}
-                  />
+                  <Action title="Trigger Hotkey" icon={Icon.Play} onAction={() => onTriggerHotkey(hotkey)} />
+                  <Action title="Copy Combo" icon={Icon.Clipboard} onAction={() => Clipboard.copy(hotkey.combo)} />
+                  <Action title="Copy Action" icon={Icon.Code} onAction={() => Clipboard.copy(hotkey.action)} />
                 </ActionPanel>
               }
             />
