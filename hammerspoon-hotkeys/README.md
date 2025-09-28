@@ -13,7 +13,7 @@ Provide a Raycast extension that:
 ## Data Specification
 
 ### JSON File
-Location: `~/.hammerspoon/hotkeys/manifest.json`
+Location: `~/.hammerspoon/hotkeys/registry.json`
 
 Schema:
 ```json
@@ -43,7 +43,7 @@ Schema:
 ## Extension Behavior
 
 1. **Startup**
-   - Load `hotkeys.json` synchronously → render cheat sheet immediately.
+   - Load `registry.json` synchronously → render cheat sheet immediately.
 
 2. **Async Mode Check**
    - Runs `hs -c 'getMode()'` in the background.

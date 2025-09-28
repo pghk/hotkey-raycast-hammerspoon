@@ -1,0 +1,128 @@
+[
+  {
+    "combo": "⌘⌥R",
+    "description": "Reload Hammerspoon",
+    "mode": "global",
+    "action": "reload"
+  },
+  {
+    "combo": "⌘⌥C",
+    "description": "Open Hammerspoon Console",
+    "mode": "global",
+    "action": "console"
+  },
+  {
+    "combo": "⌘⌥W",
+    "description": "Enter Window Management Mode",
+    "mode": "global",
+    "action": "enterWindowMode"
+  },
+  {
+    "combo": "⌘⌥T",
+    "description": "Enter Text Expansion Mode",
+    "mode": "global",
+    "action": "enterTextMode"
+  },
+  {
+    "combo": "H",
+    "description": "Maximize Window Left Half",
+    "mode": "windowMode",
+    "action": "leftHalf"
+  },
+  {
+    "combo": "L",
+    "description": "Maximize Window Right Half",
+    "mode": "windowMode",
+    "action": "rightHalf"
+  },
+  {
+    "combo": "K",
+    "description": "Maximize Window Top Half",
+    "mode": "windowMode",
+    "action": "topHalf"
+  },
+  {
+    "combo": "J",
+    "description": "Maximize Window Bottom Half",
+    "mode": "windowMode",
+    "action": "bottomHalf"
+  },
+  {
+    "combo": "F",
+    "description": "Maximize Window Fullscreen",
+    "mode": "windowMode",
+    "action": "fullscreen"
+  },
+  {
+    "combo": "C",
+    "description": "Center Window",
+    "mode": "windowMode",
+    "action": "center"
+  },
+  {
+    "combo": "Esc",
+    "description": "Exit Window Mode",
+    "mode": "windowMode",
+    "action": "exitMode"
+  },
+  {
+    "combo": "E",
+    "description": "Expand 'email' → user@example.com",
+    "mode": "textMode",
+    "action": "expandEmail"
+  },
+  {
+    "combo": "S",
+    "description": "Expand 'sig' → Best regards, John",
+    "mode": "textMode",
+    "action": "expandSignature"
+  },
+  {
+    "combo": "D",
+    "description": "Insert Current Date",
+    "mode": "textMode",
+    "action": "insertDate"
+  },
+  {
+    "combo": "T",
+    "description": "Insert Current Time",
+    "mode": "textMode",
+    "action": "insertTime"
+  },
+  {
+    "combo": "Esc",
+    "description": "Exit Text Mode",
+    "mode": "textMode",
+    "action": "exitMode"
+  },
+  {
+    "combo": "F1",
+    "description": "",
+    "mode": "global",
+    "action": "showHelp"
+  },
+  {
+    "combo": "⌥Space",
+    "description": "Special chars test: !@#$%^&*()",
+    "mode": "special-mode_123",
+    "action": "action.with.dots"
+  },
+  {
+    "combo": "⌃⌥⌘⇧M",
+    "description": "Complex modifier combo",
+    "mode": "global",
+    "action": "complexAction"
+  },
+  {
+    "combo": "Return",
+    "description": "Confirm Action",
+    "mode": "windowMode",
+    "action": "confirm"
+  },
+  {
+    "combo": "Space",
+    "description": "Quick Preview",
+    "mode": "textMode",
+    "action": "preview"
+  }
+]

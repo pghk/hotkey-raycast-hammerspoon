@@ -5,7 +5,7 @@ A comprehensive TDD-based development plan for building the Hammerspoon Hotkeys 
 ## High-Level Project Tasks
 
 ### Phase 1: Foundation & Core Data Layer
-- [ ] Task 1: Set up testing infrastructure and data models
+- [x] Task 1: Set up testing infrastructure and data models ✅
 - [ ] Task 2: Implement JSON file loading and parsing
 - [ ] Task 3: Create hotkey display components with search
 
@@ -25,29 +25,29 @@ A comprehensive TDD-based development plan for building the Hammerspoon Hotkeys 
 
 ### Task 1: Set up testing infrastructure and data models
 
-#### 1.1 Project Setup
-- [ ] Install and configure testing dependencies
-  - [ ] Add `@jest/globals`, `jest`, `ts-jest` to devDependencies
-  - [ ] Create `jest.config.js` with TypeScript support
-  - [ ] Add test scripts to `package.json`
+#### 1.1 Project Setup ✅
+- [x] Install and configure testing dependencies
+  - [x] Add `@jest/globals`, `jest`, `ts-jest` to devDependencies
+  - [x] Create `jest.config.js` with TypeScript support
+  - [x] Add test scripts to `package.json`
 
-#### 1.2 Type Definitions
-- [ ] Create `src/types.ts` with core interfaces:
-  - [ ] `Hotkey` interface matching JSON schema
-  - [ ] `HotkeyMode` type for mode states
-  - [ ] `HotkeyCollection` interface for grouped hotkeys
+#### 1.2 Type Definitions ✅
+- [x] Create `src/types.ts` with core interfaces:
+  - [x] `Hotkey` interface matching JSON schema
+  - [x] `HotkeyMode` type for mode states
+  - [x] `HotkeyCollection` interface for grouped hotkeys
 
-#### 1.3 Test Setup
-- [ ] Create `src/__tests__` directory
-- [ ] Write `src/__tests__/types.test.ts`:
-  - [ ] Test type definitions are properly exported
-  - [ ] Test sample data conforms to interfaces
+#### 1.3 Test Setup ✅
+- [x] Create `src/__tests__` directory
+- [x] Write `src/__tests__/types.test.ts`:
+  - [x] Test type definitions are properly exported
+  - [x] Test sample data conforms to interfaces
 
-#### 1.4 Sample Data
-- [ ] Create `src/__tests__/fixtures/sample-hotkeys.json`
-  - [ ] Include global hotkeys
-  - [ ] Include modal hotkeys for multiple modes
-  - [ ] Include edge cases (empty description, special characters)
+#### 1.4 Sample Data ✅
+- [x] Create `src/__tests__/fixtures/sample-hotkeys.json`
+  - [x] Include global hotkeys
+  - [x] Include modal hotkeys for multiple modes
+  - [x] Include edge cases (empty description, special characters)
 
 ### Task 2: Implement JSON file loading and parsing
 
@@ -56,11 +56,11 @@ A comprehensive TDD-based development plan for building the Hammerspoon Hotkeys 
   - [ ] Test reading valid JSON file
   - [ ] Test handling missing file
   - [ ] Test handling malformed JSON
-  - [ ] Test path resolution (`~/.hammerspoon/hotkeys/manifest.json`)
+  - [ ] Test path resolution (`~/.hammerspoon/hotkeys/registry.json`)
 
 #### 2.2 Implement File Utils
 - [ ] Create `src/utils/fileUtils.ts`:
-  - [ ] `loadHotkeysFromFile()` function
+  - [ ] `loadHotkeysFromRegistry()` function
   - [ ] Path resolution with home directory expansion
   - [ ] JSON validation against schema
   - [ ] Error handling with descriptive messages
