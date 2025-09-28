@@ -9,9 +9,9 @@ import { Hotkey } from "../../types";
 
 describe("useHotkeys Hook Behavior", () => {
   const validHotkeys: Hotkey[] = [
-    { combo: "⌘⌥R", description: "Reload", mode: "global", action: "reload" },
-    { combo: "H", description: "Left Half", mode: "windowMode", action: "leftHalf" },
-    { combo: "E", description: "Expand Email", mode: "textMode", action: "expandEmail" },
+    { key: "R", modifiers: ["cmd", "alt"], description: "Reload", mode: "global", action: "reload" },
+    { key: "H", modifiers: ["shift"], description: "Left Half", mode: "windowMode", action: "leftHalf" },
+    { key: "E", modifiers: ["ctrl"], description: "Expand Email", mode: "textMode", action: "expandEmail" },
   ];
 
   describe("Hook interface and state management", () => {

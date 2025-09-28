@@ -55,35 +55,69 @@ export function sortHotkeys(hotkeys: Hotkey[]): Hotkey[] {
 }
 
 /**
- * Formats a key combination for consistent display
+ * Normalizes a modifier key to its symbol representation
  */
-export function formatKeyCombo(combo: string): string {
-  if (!combo || combo.trim() === "") {
-    return combo;
+function normalizeModifier(key: string): string {
+  const normalized = key.toLowerCase();
+
+  switch (normalized) {
+    case "cmd":
+    case "command":
+    case "⌘":
+      return "⌘";
+    case "ctrl":
+    case "control":
+    case "⌃":
+      return "⌃";
+    case "alt":
+    case "option":
+    case "⌥":
+      return "⌥";
+    case "shift":
+    case "⇧":
+      return "⇧";
+    default:
+      return key;
+  }
+}
+
+/**
+ * Formats a key combination with separate key and modifiers for consistent display
+ */
+export function formatKeyCombo(key: string, modifiers: [string, ...string[]]): string {
+  // Check if all four modifiers are present (special ✨ case)
+  const normalizedModifiers = modifiers.map(normalizeModifier);
+  const modifierSet = new Set(normalizedModifiers.filter((mod) => ["⌘", "⌃", "⌥", "⇧"].includes(mod)));
+
+  if (modifierSet.size === 4) {
+    return "✨";
   }
 
-  let formatted = combo;
+  // Format the main key
+  const formattedKey = formatSingleKey(key);
 
-  // Replace modifier abbreviations with symbols
-  const modifierMap: Record<string, string> = {
-    cmd: "⌘",
-    alt: "⌥",
-    opt: "⌥",
-    ctrl: "⌃",
-    shift: "⇧",
-  };
+  // Format modifiers - deduplicate and sort
+  const uniqueModifiers = Array.from(new Set(normalizedModifiers.filter((mod) => ["⌘", "⌃", "⌥", "⇧"].includes(mod))));
+  const formattedModifiers = uniqueModifiers.sort((a, b) => {
+    // Sort modifiers in a consistent order: ⌘ ⌃ ⌥ ⇧
+    const order = { "⌘": 0, "⌃": 1, "⌥": 2, "⇧": 3 };
+    return order[a as keyof typeof order] - order[b as keyof typeof order];
+  });
 
-  // Replace modifiers (case-insensitive)
-  for (const [abbrev, symbol] of Object.entries(modifierMap)) {
-    const regex = new RegExp(`\\b${abbrev}\\+`, "gi");
-    formatted = formatted.replace(regex, symbol);
-  }
+  // Combine modifiers and key with spaces
+  return [...formattedModifiers, formattedKey].join(" ");
+}
 
-  // Replace special key names
+/**
+ * Formats a single key for display
+ */
+function formatSingleKey(key: string): string {
+  // Handle special key names
   const specialKeys: Record<string, string> = {
     return: "Return",
     space: "Space",
     escape: "Esc",
+    esc: "Esc",
     tab: "Tab",
     delete: "Delete",
     backspace: "Backspace",
@@ -93,15 +127,18 @@ export function formatKeyCombo(combo: string): string {
     right: "→",
   };
 
-  for (const [key, display] of Object.entries(specialKeys)) {
-    const regex = new RegExp(`\\b${key}\\b`, "gi");
-    formatted = formatted.replace(regex, display);
+  const lowerKey = key.toLowerCase();
+  if (specialKeys[lowerKey]) {
+    return specialKeys[lowerKey];
   }
 
   // Format function keys (f1 -> F1, f12 -> F12)
-  formatted = formatted.replace(/\bf(\d+)\b/gi, "F$1");
+  if (/^f\d+$/i.test(key)) {
+    return key.toUpperCase();
+  }
 
-  return formatted;
+  // Return the key as-is for regular characters
+  return key;
 }
 
 /**
@@ -125,20 +162,29 @@ export function filterHotkeys(hotkeys: Hotkey[], filter: HotkeyFilter): Filtered
     const query = filter.searchQuery.toLowerCase().trim();
 
     filtered = filtered.filter((hotkey) => {
-      const combo = hotkey.combo.toLowerCase();
+      const combo = [...hotkey.modifiers, hotkey.key].join(" ").toLowerCase();
+      const formattedCombo = formatKeyCombo(hotkey.key, hotkey.modifiers).toLowerCase();
       const description = hotkey.description.toLowerCase();
       const mode = hotkey.mode.toLowerCase();
       const action = hotkey.action.toLowerCase();
 
-      return combo.includes(query) || description.includes(query) || mode.includes(query) || action.includes(query);
+      return (
+        combo.includes(query) ||
+        formattedCombo.includes(query) ||
+        description.includes(query) ||
+        mode.includes(query) ||
+        action.includes(query)
+      );
     });
 
     // Sort by relevance: exact matches first, then partial matches
     filtered = filtered.sort((a, b) => {
       const aDesc = a.description.toLowerCase();
       const bDesc = b.description.toLowerCase();
-      const aCombo = a.combo.toLowerCase();
-      const bCombo = b.combo.toLowerCase();
+      const aCombo = [...a.modifiers, a.key].join(" ").toLowerCase();
+      const bCombo = [...b.modifiers, b.key].join(" ").toLowerCase();
+      const aFormattedCombo = formatKeyCombo(a.key, a.modifiers).toLowerCase();
+      const bFormattedCombo = formatKeyCombo(b.key, b.modifiers).toLowerCase();
 
       // Exact description match gets highest priority
       const aExactDesc = aDesc === query;
@@ -147,8 +193,8 @@ export function filterHotkeys(hotkeys: Hotkey[], filter: HotkeyFilter): Filtered
       if (!aExactDesc && bExactDesc) return 1;
 
       // Exact combo match gets second priority
-      const aExactCombo = aCombo === query;
-      const bExactCombo = bCombo === query;
+      const aExactCombo = aCombo === query || aFormattedCombo === query;
+      const bExactCombo = bCombo === query || bFormattedCombo === query;
       if (aExactCombo && !bExactCombo) return -1;
       if (!aExactCombo && bExactCombo) return 1;
 
@@ -159,8 +205,8 @@ export function filterHotkeys(hotkeys: Hotkey[], filter: HotkeyFilter): Filtered
       if (!aStartsDesc && bStartsDesc) return 1;
 
       // Combo starts with query gets fourth priority
-      const aStartsCombo = aCombo.startsWith(query);
-      const bStartsCombo = bCombo.startsWith(query);
+      const aStartsCombo = aCombo.startsWith(query) || aFormattedCombo.startsWith(query);
+      const bStartsCombo = bCombo.startsWith(query) || bFormattedCombo.startsWith(query);
       if (aStartsCombo && !bStartsCombo) return -1;
       if (!aStartsCombo && bStartsCombo) return 1;
 

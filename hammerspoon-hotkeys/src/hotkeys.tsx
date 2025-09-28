@@ -7,6 +7,7 @@ import { showToast, Toast, open } from "@raycast/api";
 import { HotkeyList } from "./components/HotkeyList";
 import { useHotkeys } from "./hooks/useHotkeys";
 import { triggerHotkey } from "./utils/triggerUtils";
+import { formatKeyCombo } from "./utils/hotkeyProcessor";
 import { Hotkey, HotkeyErrorInfo } from "./types";
 
 export default function Command() {
@@ -24,7 +25,7 @@ export default function Command() {
         await showToast({
           style: Toast.Style.Success,
           title: "Hotkey Triggered",
-          message: `${hotkey.combo}: ${hotkey.description}`,
+          message: `${formatKeyCombo(hotkey.key, hotkey.modifiers)}: ${hotkey.description}`,
         });
       } else {
         throw result.error || new Error("Unknown trigger error");

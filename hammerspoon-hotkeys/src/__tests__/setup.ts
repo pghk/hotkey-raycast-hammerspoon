@@ -8,30 +8,23 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-// Global test utilities
-declare global {
-  namespace jest {
-    interface Matchers<R> {
-      toBeValidHotkey(): R;
-      toMatchHotkeySchema(): R;
-    }
-  }
-}
-
 // Custom Jest matchers
 expect.extend({
   toBeValidHotkey(received: any) {
     const isValid =
       typeof received === "object" &&
       received !== null &&
-      typeof received.combo === "string" &&
+      typeof received.key === "string" &&
+      Array.isArray(received.modifiers) &&
       typeof received.description === "string" &&
       typeof received.mode === "string" &&
       typeof received.action === "string" &&
-      received.combo.length > 0 &&
+      received.key.length > 0 &&
       received.description.length >= 0 && // Allow empty descriptions
       received.mode.length > 0 &&
-      received.action.length > 0;
+      received.action.length > 0 &&
+      received.modifiers.length > 0 && // At least one modifier required
+      received.modifiers.every((mod: any) => typeof mod === "string");
 
     return {
       message: () => `expected ${JSON.stringify(received)} to be a valid hotkey object`,
@@ -51,10 +44,13 @@ expect.extend({
       return (
         typeof hotkey === "object" &&
         hotkey !== null &&
-        typeof hotkey.combo === "string" &&
+        typeof hotkey.key === "string" &&
+        Array.isArray(hotkey.modifiers) &&
         typeof hotkey.description === "string" &&
         typeof hotkey.mode === "string" &&
-        typeof hotkey.action === "string"
+        typeof hotkey.action === "string" &&
+        hotkey.modifiers.length > 0 && // At least one modifier required
+        hotkey.modifiers.every((mod: any) => typeof mod === "string")
       );
     });
 

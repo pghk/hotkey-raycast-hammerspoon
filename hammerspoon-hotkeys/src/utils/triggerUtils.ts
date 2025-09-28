@@ -3,6 +3,7 @@
  */
 
 import { Hotkey, TriggerOptions, TriggerResult, HotkeyError, HotkeyErrorInfo } from "../types";
+import { formatKeyCombo } from "./hotkeyProcessor";
 
 /**
  * Creates a Hammerspoon URL for triggering a hotkey action
@@ -37,7 +38,7 @@ export async function triggerHotkey(hotkey: Hotkey, options?: Partial<TriggerOpt
 
     // In Raycast environment, this would use the actual API
     // For now, we'll simulate the trigger
-    console.log(`Triggering hotkey: ${hotkey.combo} (${hotkey.description})`);
+    console.log(`Triggering hotkey: ${formatKeyCombo(hotkey.key, hotkey.modifiers)} (${hotkey.description})`);
     console.log(`URL: ${url}`);
 
     // Simulate success
@@ -65,12 +66,12 @@ export async function triggerHotkey(hotkey: Hotkey, options?: Partial<TriggerOpt
  */
 export function formatTriggerInfo(hotkey: Hotkey): string {
   const mode = hotkey.mode === "global" ? "" : ` (${hotkey.mode})`;
-  return `${hotkey.combo}: ${hotkey.description}${mode}`;
+  return `${formatKeyCombo(hotkey.key, hotkey.modifiers)}: ${hotkey.description}${mode}`;
 }
 
 /**
  * Validates that a hotkey can be triggered
  */
 export function validateTriggerableHotkey(hotkey: Hotkey): boolean {
-  return !!(hotkey.action && hotkey.mode && hotkey.combo);
+  return !!(hotkey.action && hotkey.mode && hotkey.key);
 }

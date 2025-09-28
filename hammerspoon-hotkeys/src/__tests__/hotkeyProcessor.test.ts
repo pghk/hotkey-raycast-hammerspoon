@@ -8,11 +8,11 @@ import { Hotkey } from "../types";
 
 describe("Hotkey Data Processing", () => {
   const sampleHotkeys: Hotkey[] = [
-    { combo: "⌘⌥R", description: "Reload Hammerspoon", mode: "global", action: "reload" },
-    { combo: "⌘⌥C", description: "Open Console", mode: "global", action: "console" },
-    { combo: "H", description: "Left Half", mode: "windowMode", action: "leftHalf" },
-    { combo: "L", description: "Right Half", mode: "windowMode", action: "rightHalf" },
-    { combo: "E", description: "Expand Email", mode: "textMode", action: "expandEmail" },
+    { key: "R", modifiers: ["cmd", "alt"], description: "Reload Hammerspoon", mode: "global", action: "reload" },
+    { key: "C", modifiers: ["cmd", "alt"], description: "Open Console", mode: "global", action: "console" },
+    { key: "H", modifiers: ["shift"], description: "Left Half", mode: "windowMode", action: "leftHalf" },
+    { key: "L", modifiers: ["shift"], description: "Right Half", mode: "windowMode", action: "rightHalf" },
+    { key: "E", modifiers: ["ctrl"], description: "Expand Email", mode: "textMode", action: "expandEmail" },
   ];
 
   describe("When organizing hotkeys by mode", () => {
@@ -32,8 +32,8 @@ describe("Hotkey Data Processing", () => {
 
     it("should sort hotkeys within each mode alphabetically", () => {
       const unsortedHotkeys: Hotkey[] = [
-        { combo: "Z", description: "Zoom Window", mode: "windowMode", action: "zoom" },
-        { combo: "A", description: "Align Window", mode: "windowMode", action: "align" },
+        { key: "Z", modifiers: ["ctrl"], description: "Zoom Window", mode: "windowMode", action: "zoom" },
+        { key: "A", modifiers: ["ctrl"], description: "Align Window", mode: "windowMode", action: "align" },
       ];
 
       const result = groupHotkeysByMode(unsortedHotkeys);
@@ -60,10 +60,26 @@ describe("Hotkey Data Processing", () => {
     });
 
     it("should find hotkeys by key combination", () => {
-      const result = filterHotkeys(sampleHotkeys, { searchQuery: "⌘⌥" });
+      const result = filterHotkeys(sampleHotkeys, { searchQuery: "cmd alt" });
 
       expect(result.hotkeys).toHaveLength(2);
-      expect(result.hotkeys.every((h) => h.combo.includes("⌘⌥"))).toBe(true);
+      expect(result.hotkeys.every((h) => h.modifiers.includes("cmd") && h.modifiers.includes("alt"))).toBe(true);
+    });
+
+    it("should find hotkeys by formatted key combination", () => {
+      const result = filterHotkeys(sampleHotkeys, { searchQuery: "⌘ ⌥" });
+
+      expect(result.hotkeys).toHaveLength(2);
+      expect(result.hotkeys.every((h) => h.modifiers.includes("cmd") && h.modifiers.includes("alt"))).toBe(true);
+    });
+
+    it("should find hotkeys by main key", () => {
+      const result = filterHotkeys(sampleHotkeys, { searchQuery: "H" });
+
+      // Should find "Left Half" (description) and key "H"
+      expect(result.hotkeys.length).toBeGreaterThan(0);
+      const hotkeyWithH = result.hotkeys.find((h) => h.key === "H");
+      expect(hotkeyWithH).toBeDefined();
     });
 
     it("should filter by specific mode", () => {
@@ -95,41 +111,74 @@ describe("Hotkey Data Processing", () => {
   });
 
   describe("When formatting key combinations", () => {
-    it("should standardize modifier key representations", () => {
-      expect(formatKeyCombo("cmd+alt+R")).toBe("⌘⌥R");
-      expect(formatKeyCombo("ctrl+shift+M")).toBe("⌃⇧M");
+    it("should normalize modifier keys to symbols", () => {
+      expect(formatKeyCombo("R", ["cmd", "alt"])).toBe("⌘ ⌥ R");
+      expect(formatKeyCombo("M", ["ctrl", "shift"])).toBe("⌃ ⇧ M");
+      expect(formatKeyCombo("T", ["command", "option"])).toBe("⌘ ⌥ T");
+      expect(formatKeyCombo("X", ["control"])).toBe("⌃ X");
+    });
+
+    it("should handle already normalized symbols", () => {
+      expect(formatKeyCombo("R", ["⌘", "⌥"])).toBe("⌘ ⌥ R");
+      expect(formatKeyCombo("M", ["⌃", "⇧"])).toBe("⌃ ⇧ M");
     });
 
     it("should format special key names properly", () => {
-      expect(formatKeyCombo("return")).toBe("Return");
-      expect(formatKeyCombo("escape")).toBe("Esc");
-      expect(formatKeyCombo("space")).toBe("Space");
+      expect(formatKeyCombo("return", ["cmd"])).toBe("⌘ Return");
+      expect(formatKeyCombo("escape", ["ctrl"])).toBe("⌃ Esc");
+      expect(formatKeyCombo("space", ["shift"])).toBe("⇧ Space");
+      expect(formatKeyCombo("tab", ["alt"])).toBe("⌥ Tab");
     });
 
     it("should handle function keys correctly", () => {
-      expect(formatKeyCombo("f1")).toBe("F1");
-      expect(formatKeyCombo("f12")).toBe("F12");
+      expect(formatKeyCombo("f1", ["ctrl"])).toBe("⌃ F1");
+      expect(formatKeyCombo("F12", ["cmd"])).toBe("⌘ F12");
     });
 
     it("should format arrow keys with symbols", () => {
-      expect(formatKeyCombo("up")).toBe("↑");
-      expect(formatKeyCombo("down")).toBe("↓");
-      expect(formatKeyCombo("left")).toBe("←");
-      expect(formatKeyCombo("right")).toBe("→");
+      expect(formatKeyCombo("up", ["shift"])).toBe("⇧ ↑");
+      expect(formatKeyCombo("down", ["ctrl"])).toBe("⌃ ↓");
+      expect(formatKeyCombo("left", ["alt"])).toBe("⌥ ←");
+      expect(formatKeyCombo("right", ["cmd"])).toBe("⌘ →");
     });
 
-    it("should leave already formatted combinations unchanged", () => {
-      expect(formatKeyCombo("⌘⌥R")).toBe("⌘⌥R");
-      expect(formatKeyCombo("H")).toBe("H");
+    it("should handle single character keys", () => {
+      expect(formatKeyCombo("H", ["shift"])).toBe("⇧ H");
+      expect(formatKeyCombo("a", ["cmd"])).toBe("⌘ a");
+    });
+
+    it("should represent all four modifiers as ✨", () => {
+      expect(formatKeyCombo("M", ["cmd", "ctrl", "alt", "shift"])).toBe("✨");
+      expect(formatKeyCombo("X", ["command", "control", "option", "shift"])).toBe("✨");
+      expect(formatKeyCombo("Y", ["⌘", "⌃", "⌥", "⇧"])).toBe("✨");
+    });
+
+    it("should not use ✨ for incomplete modifier sets", () => {
+      expect(formatKeyCombo("R", ["cmd", "alt", "shift"])).toBe("⌘ ⌥ ⇧ R");
+      expect(formatKeyCombo("T", ["ctrl", "alt"])).toBe("⌃ ⌥ T");
+    });
+
+    it("should sort modifiers in consistent order", () => {
+      expect(formatKeyCombo("R", ["shift", "cmd", "alt"])).toBe("⌘ ⌥ ⇧ R");
+      expect(formatKeyCombo("M", ["alt", "shift", "cmd"])).toBe("⌘ ⌥ ⇧ M");
+    });
+
+    it("should handle mixed case modifiers", () => {
+      expect(formatKeyCombo("r", ["CMD", "Alt"])).toBe("⌘ ⌥ r");
+      expect(formatKeyCombo("M", ["Ctrl", "SHIFT"])).toBe("⌃ ⇧ M");
+    });
+
+    it("should handle duplicate modifiers gracefully", () => {
+      expect(formatKeyCombo("R", ["cmd", "cmd", "alt"])).toBe("⌘ ⌥ R");
     });
   });
 
   describe("When sorting hotkeys", () => {
     it("should sort alphabetically by description", () => {
       const unsorted: Hotkey[] = [
-        { combo: "Z", description: "Zoom", mode: "global", action: "zoom" },
-        { combo: "A", description: "Align", mode: "global", action: "align" },
-        { combo: "M", description: "Minimize", mode: "global", action: "minimize" },
+        { key: "Z", modifiers: ["ctrl"], description: "Zoom", mode: "global", action: "zoom" },
+        { key: "A", modifiers: ["ctrl"], description: "Align", mode: "global", action: "align" },
+        { key: "M", modifiers: ["ctrl"], description: "Minimize", mode: "global", action: "minimize" },
       ];
 
       const result = sortHotkeys(unsorted);
@@ -141,14 +190,79 @@ describe("Hotkey Data Processing", () => {
 
     it("should handle empty descriptions by placing them first", () => {
       const withEmpty: Hotkey[] = [
-        { combo: "A", description: "Action", mode: "global", action: "action" },
-        { combo: "F1", description: "", mode: "global", action: "help" },
+        { key: "A", modifiers: ["ctrl"], description: "Action", mode: "global", action: "action" },
+        { key: "F1", modifiers: ["cmd"], description: "", mode: "global", action: "help" },
       ];
 
       const result = sortHotkeys(withEmpty);
 
       expect(result[0].description).toBe("");
       expect(result[1].description).toBe("Action");
+    });
+  });
+
+  describe("Edge cases and special scenarios", () => {
+    it("should handle complex combinations with special keys", () => {
+      expect(formatKeyCombo("return", ["cmd", "shift"])).toBe("⌘ ⇧ Return");
+      expect(formatKeyCombo("f10", ["ctrl", "alt"])).toBe("⌃ ⌥ F10");
+    });
+
+    it("should filter by individual modifiers", () => {
+      const result = filterHotkeys(sampleHotkeys, { searchQuery: "cmd" });
+      expect(result.hotkeys).toHaveLength(2);
+      expect(result.hotkeys.every((h) => h.modifiers.includes("cmd"))).toBe(true);
+    });
+
+    it("should filter by main key only", () => {
+      // Create a more specific test case to avoid description matches
+      const testHotkeys: Hotkey[] = [
+        { key: "R", modifiers: ["cmd"], description: "Action", mode: "global", action: "action" },
+        { key: "T", modifiers: ["shift"], description: "Something", mode: "global", action: "task" },
+      ];
+
+      const result = filterHotkeys(testHotkeys, { searchQuery: "R" });
+      expect(result.hotkeys).toHaveLength(1);
+      expect(result.hotkeys[0].key).toBe("R");
+    });
+
+    it("should handle hotkeys with only modifiers in search", () => {
+      const result = filterHotkeys(sampleHotkeys, { searchQuery: "alt" });
+      expect(result.hotkeys).toHaveLength(2);
+      expect(result.hotkeys.every((h) => h.modifiers.includes("alt"))).toBe(true);
+    });
+
+    it("should prioritize exact key matches in sorting", () => {
+      const testHotkeys: Hotkey[] = [
+        { key: "R", modifiers: ["cmd"], description: "Regular action", mode: "global", action: "regular" },
+        { key: "R", modifiers: ["shift"], description: "R action", mode: "global", action: "r" },
+      ];
+
+      const result = filterHotkeys(testHotkeys, { searchQuery: "R" });
+      expect(result.hotkeys).toHaveLength(2);
+      // Both should be found since they contain "R"
+    });
+  });
+
+  describe("Performance and reliability", () => {
+    it("should handle large datasets efficiently", () => {
+      const manyHotkeys = Array.from({ length: 1000 }, (_, i) => ({
+        key: `${i}`,
+        modifiers: (i % 2 === 0 ? ["cmd"] : ["ctrl"]) as [string, ...string[]],
+        description: `Action ${i}`,
+        mode: i % 3 === 0 ? "global" : "windowMode",
+        action: `action${i}`,
+      }));
+
+      const startTime = performance.now();
+      const result = filterHotkeys(manyHotkeys, { searchQuery: "500" });
+      const endTime = performance.now();
+
+      expect(endTime - startTime).toBeLessThan(100); // Should be fast
+      expect(result.hotkeys.length).toBeGreaterThan(0);
+    });
+
+    it("should handle malformed modifier arrays gracefully", () => {
+      expect(() => formatKeyCombo("R", ["cmd"] as any)).not.toThrow();
     });
   });
 });

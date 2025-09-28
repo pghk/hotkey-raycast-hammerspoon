@@ -6,8 +6,10 @@
  * Represents a single hotkey as defined in the registry.json file
  */
 export interface Hotkey {
-  /** Human-readable key combination (e.g., "⌘⌥R", "H") */
-  combo: string;
+  /** The main key being pressed (e.g., "R", "H", "F1") */
+  key: string;
+  /** Array of modifier keys - at least one modifier is required (e.g., ["cmd", "alt"], ["shift"]) */
+  modifiers: [string, ...string[]];
   /** Description of what the hotkey does */
   description: string;
   /** Mode identifier - either "global" or a modal name */

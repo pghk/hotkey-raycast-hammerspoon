@@ -113,14 +113,18 @@ export function HotkeyList({ hotkeys, isLoading, error, onTriggerHotkey, onRefre
               subtitle={hotkey.mode}
               accessories={[
                 {
-                  text: formatKeyCombo(hotkey.combo),
-                  tooltip: `Key combination: ${hotkey.combo}`,
+                  text: formatKeyCombo(hotkey.key, hotkey.modifiers),
+                  tooltip: `Key combination: ${[...hotkey.modifiers, hotkey.key].join(" ")}`,
                 },
               ]}
               actions={
                 <ActionPanel>
                   <Action title="Trigger Hotkey" icon={Icon.Play} onAction={() => onTriggerHotkey(hotkey)} />
-                  <Action title="Copy Combo" icon={Icon.Clipboard} onAction={() => Clipboard.copy(hotkey.combo)} />
+                  <Action
+                    title="Copy Combo"
+                    icon={Icon.Clipboard}
+                    onAction={() => Clipboard.copy(formatKeyCombo(hotkey.key, hotkey.modifiers))}
+                  />
                   <Action title="Copy Action" icon={Icon.Code} onAction={() => Clipboard.copy(hotkey.action)} />
                 </ActionPanel>
               }

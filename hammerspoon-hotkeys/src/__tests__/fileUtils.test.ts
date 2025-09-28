@@ -30,13 +30,15 @@ describe("File Operations Integration", () => {
     it("should load valid hotkey configurations", async () => {
       const validHotkeys = [
         {
-          combo: "⌘⌥R",
+          key: "R",
+          modifiers: ["cmd", "alt"],
           description: "Reload Hammerspoon",
           mode: "global",
           action: "reload",
         },
         {
-          combo: "H",
+          key: "H",
+          modifiers: ["shift"],
           description: "Left Half",
           mode: "windowMode",
           action: "leftHalf",
@@ -63,8 +65,8 @@ describe("File Operations Integration", () => {
     it("should validate hotkey data structure", async () => {
       const invalidData = [
         {
-          combo: "⌘⌥R",
-          // Missing required fields: description, mode, action
+          key: "R",
+          // Missing required fields: modifiers, description, mode, action
         },
       ];
 
@@ -123,13 +125,15 @@ describe("File Operations Integration", () => {
     it("should handle complex hotkey configurations", async () => {
       const complexHotkeys = [
         {
-          combo: "⌃⌥⌘⇧M",
+          key: "M",
+          modifiers: ["ctrl", "alt", "cmd", "shift"],
           description: "Complex modifier combo with special chars: !@#$%",
           mode: "special-mode_123",
           action: "action.with.dots",
         },
         {
-          combo: "F1",
+          key: "F1",
+          modifiers: ["cmd"],
           description: "", // Empty description should be allowed
           mode: "global",
           action: "help",
@@ -151,6 +155,66 @@ describe("File Operations Integration", () => {
       await expect(loadHotkeysFromRegistry(testFile)).rejects.toMatchObject({
         type: HotkeyError.INVALID_SCHEMA,
         message: expect.stringContaining("JSON root must be an array"),
+      });
+    });
+
+    it("should reject hotkeys with empty modifiers array", async () => {
+      const invalidHotkeys = [
+        {
+          key: "H",
+          modifiers: [], // Empty array should be rejected
+          description: "Test action",
+          mode: "global",
+          action: "test",
+        },
+      ];
+
+      const testFile = path.join(tempDir, "empty-modifiers.json");
+      await fs.writeFile(testFile, JSON.stringify(invalidHotkeys));
+
+      await expect(loadHotkeysFromRegistry(testFile)).rejects.toMatchObject({
+        type: HotkeyError.INVALID_SCHEMA,
+        details: expect.stringContaining("modifiers array must contain at least one modifier"),
+      });
+    });
+
+    it("should reject hotkeys with non-string modifiers", async () => {
+      const invalidHotkeys = [
+        {
+          key: "H",
+          modifiers: ["cmd", 123], // Number instead of string
+          description: "Test action",
+          mode: "global",
+          action: "test",
+        },
+      ];
+
+      const testFile = path.join(tempDir, "invalid-modifier-types.json");
+      await fs.writeFile(testFile, JSON.stringify(invalidHotkeys));
+
+      await expect(loadHotkeysFromRegistry(testFile)).rejects.toMatchObject({
+        type: HotkeyError.INVALID_SCHEMA,
+        details: expect.stringContaining("all modifiers must be strings"),
+      });
+    });
+
+    it("should reject hotkeys with non-array modifiers field", async () => {
+      const invalidHotkeys = [
+        {
+          key: "H",
+          modifiers: "cmd", // String instead of array
+          description: "Test action",
+          mode: "global",
+          action: "test",
+        },
+      ];
+
+      const testFile = path.join(tempDir, "modifiers-not-array.json");
+      await fs.writeFile(testFile, JSON.stringify(invalidHotkeys));
+
+      await expect(loadHotkeysFromRegistry(testFile)).rejects.toMatchObject({
+        type: HotkeyError.INVALID_SCHEMA,
+        details: expect.stringContaining("modifiers field must be an array"),
       });
     });
   });

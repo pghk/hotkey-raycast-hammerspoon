@@ -57,10 +57,10 @@ mockList.EmptyView = ({ title, description, actions }: any) => (
 
 describe("HotkeyList Component Logic", () => {
   const sampleHotkeys: Hotkey[] = [
-    { combo: "⌘⌥R", description: "Reload Hammerspoon", mode: "global", action: "reload" },
-    { combo: "⌘⌥C", description: "Open Console", mode: "global", action: "console" },
-    { combo: "H", description: "Left Half", mode: "windowMode", action: "leftHalf" },
-    { combo: "L", description: "Right Half", mode: "windowMode", action: "rightHalf" },
+    { key: "R", modifiers: ["cmd", "alt"], description: "Reload Hammerspoon", mode: "global", action: "reload" },
+    { key: "C", modifiers: ["cmd", "alt"], description: "Open Console", mode: "global", action: "console" },
+    { key: "H", modifiers: ["shift"], description: "Left Half", mode: "windowMode", action: "leftHalf" },
+    { key: "L", modifiers: ["shift"], description: "Right Half", mode: "windowMode", action: "rightHalf" },
   ];
 
   const defaultProps = {
@@ -93,8 +93,8 @@ describe("HotkeyList Component Logic", () => {
       render(<HotkeyList {...defaultProps} />);
 
       // Look for key combinations in the document
-      expect(screen.getByText("⌘⌥R")).toBeInTheDocument();
-      expect(screen.getByText("H")).toBeInTheDocument();
+      expect(screen.getByText("⌘ ⌥ R")).toBeInTheDocument();
+      expect(screen.getByText("⇧ H")).toBeInTheDocument();
     });
 
     it("should prioritize Global mode first", () => {
@@ -139,7 +139,8 @@ describe("HotkeyList Component Logic", () => {
 
       expect(defaultProps.onTriggerHotkey).toHaveBeenCalledWith(
         expect.objectContaining({
-          combo: expect.any(String),
+          key: expect.any(String),
+          modifiers: expect.any(Array),
           description: expect.any(String),
           mode: expect.any(String),
           action: expect.any(String),
@@ -208,7 +209,8 @@ describe("HotkeyList Component Logic", () => {
   describe("Component performance characteristics", () => {
     it("should handle large datasets efficiently", () => {
       const manyHotkeys = Array.from({ length: 100 }, (_, i) => ({
-        combo: `Cmd+${i}`,
+        key: `${i}`,
+        modifiers: ["cmd"] as [string, ...string[]],
         description: `Action ${i}`,
         mode: i % 2 === 0 ? "global" : "windowMode",
         action: `action${i}`,

@@ -50,7 +50,7 @@ function validateSingleHotkey(hotkey: any): void {
     throw new Error("Hotkey must be an object");
   }
 
-  const requiredFields = ["combo", "description", "mode", "action"];
+  const requiredFields = ["key", "modifiers", "description", "mode", "action"];
   const missingFields: string[] = [];
 
   for (const field of requiredFields) {
@@ -64,8 +64,20 @@ function validateSingleHotkey(hotkey: any): void {
   }
 
   // Validate field types
-  if (typeof hotkey.combo !== "string") {
-    throw new Error("combo field must be a string");
+  if (typeof hotkey.key !== "string") {
+    throw new Error("key field must be a string");
+  }
+
+  if (!Array.isArray(hotkey.modifiers)) {
+    throw new Error("modifiers field must be an array");
+  }
+
+  if (hotkey.modifiers.length === 0) {
+    throw new Error("modifiers array must contain at least one modifier");
+  }
+
+  if (!hotkey.modifiers.every((mod: any) => typeof mod === "string")) {
+    throw new Error("all modifiers must be strings");
   }
 
   if (typeof hotkey.description !== "string") {
