@@ -3,7 +3,7 @@
  */
 
 import React, { useCallback, useMemo } from "react";
-import { List, ActionPanel, Action, Icon, Clipboard } from "@raycast/api";
+import { Grid, ActionPanel, Action, Icon, Clipboard, Color } from "@raycast/api";
 import { Hotkey } from "../types";
 import { groupHotkeysByMode } from "../hotkeyFiltering";
 import { formatKeyCombo } from "../hotkeyFormatting";
@@ -29,7 +29,7 @@ export function HotkeyList({ hotkeys, isLoading, error, onTriggerHotkey, onRefre
     return groupHotkeysByMode(hotkeys);
   }, [hotkeys]);
 
-  const getModeIcon = (mode: string) => {
+  const getModeIcon = (mode: string): Icon => {
     switch (mode) {
       case "global":
         return Icon.Globe;
@@ -39,6 +39,19 @@ export function HotkeyList({ hotkeys, isLoading, error, onTriggerHotkey, onRefre
         return Icon.Text;
       default:
         return Icon.Circle;
+    }
+  };
+
+  const getModeColor = (mode: string): Color => {
+    switch (mode) {
+      case "global":
+        return Color.Blue;
+      case "windowMode":
+        return Color.Purple;
+      case "textMode":
+        return Color.Green;
+      default:
+        return Color.SecondaryText;
     }
   };
 
@@ -66,8 +79,8 @@ export function HotkeyList({ hotkeys, isLoading, error, onTriggerHotkey, onRefre
 
   if (error) {
     return (
-      <List isLoading={false}>
-        <List.EmptyView
+      <Grid columns={4} isLoading={false}>
+        <Grid.EmptyView
           icon={Icon.ExclamationMark}
           title="Error Loading Hotkeys"
           description={error}
@@ -77,14 +90,14 @@ export function HotkeyList({ hotkeys, isLoading, error, onTriggerHotkey, onRefre
             </ActionPanel>
           }
         />
-      </List>
+      </Grid>
     );
   }
 
   if (!isLoading && hotkeys.length === 0) {
     return (
-      <List isLoading={false}>
-        <List.EmptyView
+      <Grid columns={4} isLoading={false}>
+        <Grid.EmptyView
           icon={Icon.Info}
           title="No Hotkeys Found"
           description="No hotkeys match your search criteria or the registry file is empty."
@@ -94,30 +107,32 @@ export function HotkeyList({ hotkeys, isLoading, error, onTriggerHotkey, onRefre
             </ActionPanel>
           }
         />
-      </List>
+      </Grid>
     );
   }
 
   return (
-    <List
+    <Grid
+      columns={4}
       isLoading={isLoading}
-      searchBarPlaceholder="Search hotkeys by combo, description, or action..."
+      searchBarPlaceholder="Search hotkeys by combo, description, keywords, or action..."
       onSearchTextChange={handleSearchTextChange}
+      filtering={false}
     >
       {sortedModes.map((mode) => (
-        <List.Section key={mode} title={getModeName(mode)}>
+        <Grid.Section
+          aspectRatio="16/9"
+          key={mode}
+          title={getModeName(mode)}
+          subtitle={`${groupedHotkeys.byMode[mode].length} hotkeys`}
+        >
           {groupedHotkeys.byMode[mode].map((hotkey, index) => (
-            <List.Item
+            <Grid.Item
               key={`${mode}-${index}`}
-              icon={getModeIcon(mode)}
-              title={hotkey.description}
-              subtitle={hotkey.mode}
-              accessories={[
-                {
-                  text: formatKeyCombo(hotkey.key, hotkey.modifiers),
-                  tooltip: `Key combination: ${[...hotkey.modifiers, hotkey.key].join(" ")}`,
-                },
-              ]}
+              content={{ source: getModeIcon(mode), tintColor: getModeColor(mode) }}
+              title={formatKeyCombo(hotkey.key, hotkey.modifiers)}
+              subtitle={hotkey.description}
+              keywords={hotkey.keywords}
               actions={
                 <ActionPanel>
                   <Action title="Trigger Hotkey" icon={Icon.Play} onAction={() => onTriggerHotkey(hotkey)} />
@@ -127,12 +142,18 @@ export function HotkeyList({ hotkeys, isLoading, error, onTriggerHotkey, onRefre
                     onAction={() => Clipboard.copy(formatKeyCombo(hotkey.key, hotkey.modifiers))}
                   />
                   <Action title="Copy Action" icon={Icon.Code} onAction={() => Clipboard.copy(hotkey.action)} />
+                  <Action
+                    title="Refresh"
+                    icon={Icon.ArrowClockwise}
+                    onAction={onRefresh}
+                    shortcut={{ modifiers: ["cmd"], key: "r" }}
+                  />
                 </ActionPanel>
               }
             />
           ))}
-        </List.Section>
+        </Grid.Section>
       ))}
-    </List>
+    </Grid>
   );
 }

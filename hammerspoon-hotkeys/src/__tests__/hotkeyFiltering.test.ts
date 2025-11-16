@@ -7,10 +7,31 @@ import { Hotkey } from "../types";
 
 describe("hotkeyFiltering", () => {
   const testHotkeys: Hotkey[] = [
-    { key: "R", modifiers: ["cmd", "alt"], description: "Reload", mode: "global", action: "reload" },
+    {
+      key: "R",
+      modifiers: ["cmd", "alt"],
+      description: "Reload",
+      mode: "global",
+      action: "reload",
+      keywords: ["refresh", "restart"],
+    },
     { key: "C", modifiers: ["cmd", "alt"], description: "Console", mode: "global", action: "console" },
-    { key: "H", modifiers: ["shift"], description: "Left Half", mode: "windowMode", action: "leftHalf" },
-    { key: "E", modifiers: ["ctrl"], description: "Expand Email", mode: "textMode", action: "expandEmail" },
+    {
+      key: "H",
+      modifiers: ["shift"],
+      description: "Left Half",
+      mode: "windowMode",
+      action: "leftHalf",
+      keywords: ["window", "resize"],
+    },
+    {
+      key: "E",
+      modifiers: ["ctrl"],
+      description: "Expand Email",
+      mode: "textMode",
+      action: "expandEmail",
+      keywords: ["email", "text"],
+    },
   ];
 
   describe("groupHotkeysByMode", () => {
@@ -75,6 +96,24 @@ describe("hotkeyFiltering", () => {
     it("should return all when no filter", () => {
       const result = filterHotkeys(testHotkeys, {});
       expect(result.hotkeys).toHaveLength(testHotkeys.length);
+    });
+
+    it("should find by keywords", () => {
+      const result = filterHotkeys(testHotkeys, { searchQuery: "refresh" });
+      expect(result.hotkeys).toHaveLength(1);
+      expect(result.hotkeys[0].description).toBe("Reload");
+    });
+
+    it("should find by multiple keywords", () => {
+      const result = filterHotkeys(testHotkeys, { searchQuery: "window" });
+      expect(result.hotkeys).toHaveLength(1);
+      expect(result.hotkeys[0].description).toBe("Left Half");
+    });
+
+    it("should handle missing keywords gracefully", () => {
+      const result = filterHotkeys(testHotkeys, { searchQuery: "console" });
+      expect(result.hotkeys).toHaveLength(1);
+      expect(result.hotkeys[0].description).toBe("Console");
     });
   });
 

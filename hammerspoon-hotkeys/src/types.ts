@@ -16,6 +16,8 @@ export interface Hotkey {
   mode: string;
   /** Action identifier used for triggering the hotkey */
   action: string;
+  /** Optional array of keywords for improved search filtering */
+  keywords?: string[];
 }
 
 /**

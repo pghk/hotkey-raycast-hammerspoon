@@ -44,27 +44,48 @@ describe("hotkeyRegistry", () => {
     it("should throw when file doesn't exist", async () => {
       const nonExistentFile = path.join(tempDir, "missing.json");
 
-      await expect(loadHotkeysFromRegistry(nonExistentFile)).rejects.toThrow(
-        "Hotkey registry not found"
-      );
+      await expect(loadHotkeysFromRegistry(nonExistentFile)).rejects.toThrow("Hotkey registry not found");
     });
 
     it("should throw when JSON is malformed", async () => {
       const testFile = path.join(tempDir, "bad.json");
       await fs.writeFile(testFile, "{ invalid json }");
 
-      await expect(loadHotkeysFromRegistry(testFile)).rejects.toThrow(
-        "Invalid JSON in hotkey registry"
-      );
+      await expect(loadHotkeysFromRegistry(testFile)).rejects.toThrow("Invalid JSON in hotkey registry");
     });
 
-    it("should throw when data is not an array", async () => {
-      const testFile = path.join(tempDir, "object.json");
-      await fs.writeFile(testFile, JSON.stringify({ not: "array" }));
+    it("should load grouped format registry", async () => {
+      const groupedRegistry = {
+        modifiers: {
+          hyper: {
+            keys: ["cmd", "ctrl", "alt", "shift"],
+            symbols: "✦",
+          },
+        },
+        modes: {
+          global: {
+            "cmd+alt": {
+              R: {
+                description: "Reload",
+                action: "reload",
+              },
+            },
+          },
+        },
+      };
 
-      await expect(loadHotkeysFromRegistry(testFile)).rejects.toThrow(
-        "Registry file must contain an array"
-      );
+      const testFile = path.join(tempDir, "grouped.json");
+      await fs.writeFile(testFile, JSON.stringify(groupedRegistry));
+
+      const result = await loadHotkeysFromRegistry(testFile);
+      expect(result).toHaveLength(1);
+      expect(result[0]).toMatchObject({
+        key: "R",
+        modifiers: ["cmd", "alt"],
+        description: "Reload",
+        mode: "global",
+        action: "reload",
+      });
     });
 
     it("should handle empty arrays", async () => {

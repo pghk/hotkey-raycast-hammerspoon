@@ -10,9 +10,9 @@ import { HotkeyList } from "../../components/HotkeyList";
 import { Hotkey } from "../../types";
 
 // Minimal mock for Raycast API
-jest.mock("@raycast/api", () => ({
-  List: ({ children, searchBarPlaceholder, onSearchTextChange, isLoading }: any) => (
-    <div data-testid="hotkey-list" data-loading={isLoading}>
+jest.mock("@raycast/api", () => {
+  const GridBase = ({ children, searchBarPlaceholder, onSearchTextChange, isLoading }: any) => (
+    <div data-testid="hotkey-grid" data-loading={isLoading}>
       <input
         data-testid="search"
         placeholder={searchBarPlaceholder}
@@ -20,36 +20,56 @@ jest.mock("@raycast/api", () => ({
       />
       {children}
     </div>
-  ),
-  ActionPanel: ({ children }: any) => <div>{children}</div>,
-  Action: ({ title, onAction }: any) => <button onClick={onAction}>{title}</button>,
-  Icon: {},
-  Clipboard: { copy: jest.fn() },
-}));
+  );
 
-// Add nested components
-const mockList = require("@raycast/api").List;
-mockList.Item = ({ title, subtitle, accessories, actions }: any) => (
-  <div data-testid="hotkey-item">
-    <span data-testid="title">{title}</span>
-    <span data-testid="subtitle">{subtitle}</span>
-    {accessories?.[0] && <span data-testid="combo">{accessories[0].text}</span>}
-    {actions}
-  </div>
-);
-mockList.Section = ({ title, children }: any) => (
-  <div data-testid="section">
-    <h3>{title}</h3>
-    {children}
-  </div>
-);
-mockList.EmptyView = ({ title, description, actions }: any) => (
-  <div data-testid="empty-view">
-    <h2>{title}</h2>
-    <p>{description}</p>
-    {actions}
-  </div>
-);
+  GridBase.Item = ({ title, subtitle, actions }: any) => (
+    <div data-testid="hotkey-item">
+      <span data-testid="combo">{title}</span>
+      <span data-testid="title">{subtitle}</span>
+      {actions}
+    </div>
+  );
+
+  GridBase.Section = ({ title, children }: any) => (
+    <div data-testid="section">
+      <h3>{title}</h3>
+      {children}
+    </div>
+  );
+
+  GridBase.EmptyView = ({ title, description, actions }: any) => (
+    <div data-testid="empty-view">
+      <h2>{title}</h2>
+      <p>{description}</p>
+      {actions}
+    </div>
+  );
+
+  return {
+    Grid: GridBase,
+    ActionPanel: ({ children }: any) => <div>{children}</div>,
+    Action: ({ title, onAction }: any) => <button onClick={onAction}>{title}</button>,
+    Icon: {
+      Globe: "globe",
+      Window: "window",
+      Text: "text",
+      Circle: "circle",
+      ExclamationMark: "exclamation",
+      Info: "info",
+      Play: "play",
+      Clipboard: "clipboard",
+      Code: "code",
+      ArrowClockwise: "arrow-clockwise",
+    },
+    Color: {
+      Blue: "blue",
+      Purple: "purple",
+      Green: "green",
+      SecondaryText: "secondary",
+    },
+    Clipboard: { copy: jest.fn() },
+  };
+});
 
 describe("HotkeyList", () => {
   const sampleHotkeys: Hotkey[] = [
@@ -136,8 +156,8 @@ describe("HotkeyList", () => {
     it("should show loading state", () => {
       render(<HotkeyList {...defaultProps} isLoading={true} />);
 
-      const list = screen.getByTestId("hotkey-list");
-      expect(list).toHaveAttribute("data-loading", "true");
+      const grid = screen.getByTestId("hotkey-grid");
+      expect(grid).toHaveAttribute("data-loading", "true");
     });
   });
 });

@@ -81,13 +81,15 @@ export function filterHotkeys(hotkeys: Hotkey[], filter: HotkeyFilter): Filtered
       const description = hotkey.description.toLowerCase();
       const mode = hotkey.mode.toLowerCase();
       const action = hotkey.action.toLowerCase();
+      const keywords = hotkey.keywords?.map((k) => k.toLowerCase()).join(" ") || "";
 
       return (
         combo.includes(query) ||
         formattedCombo.includes(query) ||
         description.includes(query) ||
         mode.includes(query) ||
-        action.includes(query)
+        action.includes(query) ||
+        keywords.includes(query)
       );
     });
 

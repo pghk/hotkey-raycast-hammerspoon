@@ -24,6 +24,7 @@ interface HotkeyBinding {
   action?: string;
   reserved?: boolean;
   app?: string;
+  keywords?: string[];
 }
 
 /**
@@ -76,7 +77,7 @@ export function resolveRegistryPath(filePath?: string): string {
  */
 function resolveModifierGroup(
   modString: string,
-  modifierGroups?: { [groupName: string]: ModifierGroup }
+  modifierGroups?: { [groupName: string]: ModifierGroup },
 ): string[] | null {
   if (!modifierGroups) {
     return null;
@@ -139,6 +140,7 @@ function parseGroupedRegistry(registry: GroupedRegistry): Hotkey[] {
           description: binding.description,
           mode,
           action: binding.action,
+          keywords: binding.keywords,
         });
       }
     }
@@ -246,7 +248,7 @@ export async function loadReservedHotkeys(filePath?: string): Promise<ReservedHo
  * Loads modifier group metadata from the registry
  */
 export async function loadModifierGroups(
-  filePath?: string
+  filePath?: string,
 ): Promise<{ [groupName: string]: ModifierGroup } | undefined> {
   const resolvedPath = resolveRegistryPath(filePath);
 
