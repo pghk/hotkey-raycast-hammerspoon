@@ -1,378 +1,235 @@
 --- === HotkeyRegistry ===
 ---
---- Hammerspoon Spoon for declaring modal hotkeys with JSON.
+--- Define hotkeys in JSON and trigger actions via URL scheme.
 ---
---- This Spoon provides:
---- - Automatic hotkey registration from JSON registry
---- - Modal hotkey support with mode switching
---- - URL scheme handler for triggering hotkeys (hammerspoon://trigger?action=<action>)
---- - File watcher for automatic registry reloading
---- - Action callbacks via user-defined function table
+--- Provides a parsed list of hotkey definitions with resolved modifiers
+--- (e.g., "MEH" → ["shift", "ctrl", "alt"]) and action references.
 ---
---- Download: https://github.com/pghk/HotkeyRegistry.spoon
 --- @author pghk
 --- @license MIT
 
 local obj = {}
 obj.__index = obj
 
--- Metadata
 obj.name = "HotkeyRegistry"
 obj.version = "1.0.0"
 obj.author = "pghk"
-obj.homepage = "https://github.com/pghk/HotkeyRegistry.spoon"
 obj.license = "MIT"
 
--- Configuration
-obj.registryPath = os.getenv("HOME") .. "/.hammerspoon/hotkeys/registry.json"
+---@type string|nil
+obj.registryPath = nil
+---@type hs.logger
 obj.logger = hs.logger.new("HotkeyRegistry", "info")
 
--- User-provided action callbacks
--- This table maps action identifiers to functions
--- Example: obj.actions = { reload = function() hs.reload() end }
-obj.actions = {}
+---@type fun(registry: table, modifierGroups: table|nil)|nil
+obj.onRegistryLoaded = nil
+---@type fun(error: string)|nil
+obj.onRegistryError = nil
 
--- Internal state
-obj.hotkeys = {}
-obj.modes = {}
-obj.currentMode = "global"
-obj.urlEventHandler = nil
+---@type hs.pathwatcher|nil
 obj.fileWatcher = nil
+---@type table|nil
+obj.registry = nil
+---@type table|nil
+obj.modifierGroups = nil
+---@type table<string, table>
+obj.actions = {}
+---@type function|nil
+obj.urlEventHandler = nil
 
---- HotkeyRegistry:init()
---- Method
---- Initializes the Spoon
----
---- Returns:
----  * The HotkeyRegistry object
+local function splitByDelimiter(str, delimiter)
+    local parts = {}
+    local pattern = string.format("[^%s]+", delimiter)
+    for part in str:gmatch(pattern) do
+        table.insert(parts, part)
+    end
+    return parts
+end
+
+local function findModifierGroup(groupNameOrAlias, modifierGroups)
+    if not modifierGroups then
+        return nil
+    end
+
+    if modifierGroups[groupNameOrAlias] then
+        return modifierGroups[groupNameOrAlias].keys
+    end
+
+    for _, groupDef in pairs(modifierGroups) do
+        if groupDef.aliases then
+            for _, alias in ipairs(groupDef.aliases) do
+                if alias == groupNameOrAlias then
+                    return groupDef.keys
+                end
+            end
+        end
+    end
+
+    return nil
+end
+
 function obj:init()
     self.logger.i("Initializing HotkeyRegistry")
     return self
 end
 
---- HotkeyRegistry:start()
---- Method
---- Starts the Spoon, loads the registry, and registers the URL event handler
----
---- Returns:
----  * The HotkeyRegistry object
-function obj:start()
-    self.logger.i("Starting HotkeyRegistry")
-
-    -- Load hotkeys from registry
-    self:loadRegistry()
-
-    -- Register URL event handler for hammerspoon://trigger URLs
-    self.urlEventHandler = hs.urlevent.bind("trigger", function(eventName, params)
-        self:handleUrlEvent(params)
-    end)
-
-    -- Watch registry file for changes
-    self:watchRegistry()
-
+function obj:setRegistryPath(path)
+    self.registryPath = path
+    self.logger.i(string.format("Registry path set to: %s", path))
     return self
 end
 
---- HotkeyRegistry:stop()
---- Method
---- Stops the Spoon and removes the URL event handler
----
---- Returns:
----  * The HotkeyRegistry object
-function obj:stop()
-    self.logger.i("Stopping HotkeyRegistry")
-
-    if self.urlEventHandler then
-        hs.urlevent.unbind("trigger")
-        self.urlEventHandler = nil
-    end
-
-    if self.fileWatcher then
-        self.fileWatcher:stop()
-        self.fileWatcher = nil
-    end
-
-    -- Unbind all hotkeys
-    self:unbindAll()
-
+function obj:registerActions(namespace, module)
+    self.actions[namespace] = module
+    self.logger.d(string.format("Registered actions for namespace: %s", namespace))
     return self
 end
 
---- HotkeyRegistry:loadRegistry()
---- Method
---- Loads and registers hotkeys from the JSON registry file
----
---- Returns:
----  * true if successful, false otherwise
-function obj:loadRegistry()
-    self.logger.i(string.format("Loading registry from %s", self.registryPath))
-
-    -- Read file
-    local file = io.open(self.registryPath, "r")
-    if not file then
-        self.logger.e(string.format("Failed to open registry file: %s", self.registryPath))
-        return false
-    end
-
-    local content = file:read("*all")
-    file:close()
-
-    -- Parse JSON
-    local success, registry = pcall(hs.json.decode, content)
-    if not success or type(registry) ~= "table" then
-        self.logger.e("Failed to parse registry JSON")
-        return false
-    end
-
-    -- Unbind existing hotkeys first
-    self:unbindAll()
-
-    -- Register hotkeys from registry
-    local count = 0
-    for _, hotkey in ipairs(registry) do
-        if self:registerHotkey(hotkey) then
-            count = count + 1
-        end
-    end
-
-    self.logger.i(string.format("Loaded %d hotkeys from registry", count))
-    return true
-end
-
---- HotkeyRegistry:registerHotkey(hotkeyDef)
---- Method
---- Registers a single hotkey from a registry entry
----
---- Parameters:
----  * hotkeyDef - Table containing: key, modifiers, description, mode, action
----
---- Returns:
----  * true if successful, false otherwise
-function obj:registerHotkey(hotkeyDef)
-    -- Validate required fields
-    if not hotkeyDef.key or not hotkeyDef.modifiers or not hotkeyDef.action or not hotkeyDef.mode then
-        self.logger.w("Skipping hotkey with missing required fields")
-        return false
-    end
-
-    local key = hotkeyDef.key
-    local modifiers = hotkeyDef.modifiers
-    local action = hotkeyDef.action
-    local mode = hotkeyDef.mode
-    local description = hotkeyDef.description or ""
-
-    -- Get the action callback
-    local callback = self.actions[action]
-    if not callback then
-        self.logger.w(string.format("No callback defined for action: %s", action))
-        -- Still register the hotkey metadata for triggering via URL
-    end
-
-    if mode == "global" then
-        -- Register global hotkey
-        local hotkey = nil
-        if callback then
-            hotkey = hs.hotkey.bind(modifiers, key, callback)
-        end
-
-        table.insert(self.hotkeys, {
-            key = key,
-            modifiers = modifiers,
-            description = description,
-            mode = mode,
-            action = action,
-            hotkey = hotkey,
-            callback = callback
-        })
-
-        self.logger.d(string.format("Registered global hotkey: %s (%s)", action, key))
-    else
-        -- Register modal hotkey
-        -- Create mode if it doesn't exist
-        if not self.modes[mode] then
-            self.modes[mode] = {
-                name = mode,
-                modal = hs.hotkey.modal.new(),
-                hotkeys = {}
-            }
-            self.logger.d(string.format("Created mode: %s", mode))
-        end
-
-        local modal = self.modes[mode].modal
-        local binding = nil
-        if callback then
-            binding = modal:bind(modifiers, key, callback)
-        end
-
-        table.insert(self.hotkeys, {
-            key = key,
-            modifiers = modifiers,
-            description = description,
-            mode = mode,
-            action = action,
-            binding = binding,
-            callback = callback
-        })
-
-        self.logger.d(string.format("Registered modal hotkey in '%s': %s (%s)", mode, action, key))
-    end
-
-    return true
-end
-
---- HotkeyRegistry:unbindAll()
---- Method
---- Unbinds all registered hotkeys and clears modes
-function obj:unbindAll()
-    -- Unbind all hotkeys
-    for _, hk in ipairs(self.hotkeys) do
-        if hk.hotkey then
-            hk.hotkey:delete()
-        end
-        if hk.binding then
-            hk.binding:delete()
-        end
-    end
-
-    -- Clear modes
-    for _, mode in pairs(self.modes) do
-        if mode.modal then
-            mode.modal:exit()
-        end
-    end
-
-    self.hotkeys = {}
-    self.modes = {}
-    self.currentMode = "global"
-
-    self.logger.d("Unbound all hotkeys")
-end
-
---- HotkeyRegistry:setMode(modeName)
---- Method
---- Switches to a different hotkey mode
----
---- Parameters:
----  * modeName - The name of the mode to switch to (or "global" for global mode)
----
---- Returns:
----  * true if successful, false otherwise
-function obj:setMode(modeName)
-    -- Exit current mode
-    if self.currentMode ~= "global" and self.modes[self.currentMode] then
-        self.modes[self.currentMode].modal:exit()
-        self.logger.d(string.format("Exited mode: %s", self.currentMode))
-    end
-
-    -- Enter new mode
-    if modeName == "global" then
-        self.currentMode = "global"
-        self.logger.i("Switched to global mode")
-        return true
-    elseif self.modes[modeName] then
-        self.modes[modeName].modal:enter()
-        self.currentMode = modeName
-        self.logger.i(string.format("Switched to mode: %s", modeName))
-        return true
-    else
-        self.logger.e(string.format("Mode not found: %s", modeName))
-        return false
-    end
-end
-
---- HotkeyRegistry:getCurrentMode()
---- Method
---- Gets the currently active mode
----
---- Returns:
----  * String containing the current mode name
-function obj:getCurrentMode()
-    return self.currentMode
-end
-
---- HotkeyRegistry:triggerAction(action, mode)
---- Method
---- Triggers a hotkey action by its identifier
----
---- Parameters:
----  * action - The action identifier to trigger
----  * mode - Optional mode name (if nil, searches current mode and global)
----
---- Returns:
----  * true if action was found and triggered, false otherwise
-function obj:triggerAction(action, mode)
-    -- Search for the action in registered hotkeys
-    for _, hk in ipairs(self.hotkeys) do
-        if hk.action == action then
-            -- If mode specified, must match
-            if mode and hk.mode ~= mode then
-                goto continue
+--- Resolves an action string to a function by traversing registered namespaces
+--- Example: "tiling.actions.focusWest" looks up self.actions["tiling"]["actions"]["focusWest"]
+---@param actionString string Dot-separated action string (e.g., "namespace.method" or "namespace.sub.method")
+---@return function|nil
+function obj:resolveAction(actionString)
+    local function traverseNamespace(root, pathParts, fullPath)
+        local current = root
+        for i, key in ipairs(pathParts) do
+            if type(current) ~= "table" or not current[key] then
+                self.logger.w(string.format("Action not found: %s (failed at part %d: %s)", fullPath, i, key))
+                return nil
             end
-
-            -- If no mode specified, prefer current mode, then global
-            if not mode and hk.mode ~= self.currentMode and hk.mode ~= "global" then
-                goto continue
-            end
-
-            -- Switch mode if needed
-            if hk.mode ~= "global" and hk.mode ~= self.currentMode then
-                self:setMode(hk.mode)
-            end
-
-            -- Execute the action
-            if hk.callback then
-                self.logger.i(string.format("Triggering action: %s (mode: %s)", action, hk.mode))
-                hk.callback()
-                return true
-            else
-                self.logger.w(string.format("Action has no callback: %s", action))
-                return false
-            end
+            current = current[key]
         end
-
-        ::continue::
+        return current
     end
 
-    self.logger.e(string.format("Action not found: %s (mode: %s)", action, mode or "any"))
-    return false
+    local function ensureIsFunction(value, path)
+        if type(value) == "function" then
+            return value
+        end
+        if value then
+            self.logger.w(string.format("Action path exists but is not a function: %s", path))
+        end
+        return nil
+    end
+
+    local pathParts = splitByDelimiter(actionString, ".")
+    local resolved = traverseNamespace(self.actions, pathParts, actionString)
+    return ensureIsFunction(resolved, actionString)
 end
 
---- HotkeyRegistry:handleUrlEvent(params)
---- Method
---- Handles hammerspoon://trigger URL events
----
---- Parameters:
----  * params - Table containing URL parameters (action and optionally mode)
-function obj:handleUrlEvent(params)
-    local action = params.action
-    local mode = params.mode
+function obj:triggerAction(actionString)
+    local action = self:resolveAction(actionString)
 
     if not action then
-        self.logger.e("URL event missing 'action' parameter")
-        return
+        self.logger.e(string.format("Cannot trigger action: %s", actionString))
+        return false
     end
 
-    self.logger.d(string.format("Handling URL event: action=%s, mode=%s", action, mode or "nil"))
-
-    -- If mode is specified, switch to it first
-    if mode and mode ~= "global" then
-        if not self:setMode(mode) then
-            self.logger.e(string.format("Failed to switch to mode: %s", mode))
-            return
-        end
-    end
-
-    -- Trigger the action
-    self:triggerAction(action, mode)
+    self.logger.i(string.format("Triggering action: %s", actionString))
+    action()
+    return true
 end
 
---- HotkeyRegistry:watchRegistry()
---- Method
---- Sets up file watcher to reload registry when it changes
----
---- Returns:
----  * The HotkeyRegistry object
-function obj:watchRegistry()
+function obj:enableUrlHandler(scheme)
+    scheme = scheme or "triggerHotkeyAction"
+
+    if self.urlEventHandler then
+        self.logger.w("URL handler already enabled")
+        return self
+    end
+
+    self.urlEventHandler = hs.urlevent.bind(scheme, function(_, params)
+        if not params.action then
+            self.logger.e("URL event missing 'action' parameter")
+            return
+        end
+
+        self.logger.d(string.format("Handling URL event: action=%s", params.action))
+        self:triggerAction(params.action)
+    end)
+
+    self.logger.i(string.format("Enabled URL handler: hammerspoon://%s", scheme))
+    return self
+end
+
+function obj:disableUrlHandler()
+    if self.urlEventHandler then
+        self.urlEventHandler = nil
+        self.logger.i("Disabled URL handler")
+    end
+    return self
+end
+
+function obj:loadRegistry()
+    local function readFile(path)
+        local file = io.open(path, "r")
+        if not file then
+            return nil, string.format("Failed to open registry file: %s", path)
+        end
+        local content = file:read("*all")
+        file:close()
+        return content, nil
+    end
+
+    local function parseJson(content)
+        local success, registry = pcall(hs.json.decode, content)
+        if not success or type(registry) ~= "table" then
+            return nil, "Failed to parse registry JSON"
+        end
+        return registry, nil
+    end
+
+    if not self.registryPath then
+        local error = "Registry path not set. Call setRegistryPath() first."
+        self.logger.e(error)
+        if self.onRegistryError then
+            self.onRegistryError(error)
+        end
+        return false
+    end
+
+    self.logger.i(string.format("Loading registry from %s", self.registryPath))
+
+    local content, readError = readFile(self.registryPath)
+    if not content then
+        local errorMsg = readError or "Unknown error reading file"
+        self.logger.e(errorMsg)
+        if self.onRegistryError then
+            self.onRegistryError(errorMsg)
+        end
+        return false
+    end
+
+    local registry, parseError = parseJson(content)
+    if not registry then
+        local errorMsg = parseError or "Unknown error parsing JSON"
+        self.logger.e(errorMsg)
+        if self.onRegistryError then
+            self.onRegistryError(errorMsg)
+        end
+        return false
+    end
+
+    self.registry = registry
+    self.modifierGroups = registry.modifiers
+
+    self.logger.i("Registry loaded successfully")
+
+    if self.onRegistryLoaded then
+        self.onRegistryLoaded(self.registry, self.modifierGroups)
+    end
+
+    return true
+end
+
+function obj:startWatching()
+    if not self.registryPath then
+        self.logger.e("Cannot start watching: registry path not set")
+        return self
+    end
+
+    self:stopWatching()
+
     local registryDir = self.registryPath:match("(.*/)")
 
     self.fileWatcher = hs.pathwatcher.new(registryDir, function(files)
@@ -389,16 +246,109 @@ function obj:watchRegistry()
     return self
 end
 
---- HotkeyRegistry:reload()
---- Method
---- Reloads the registry without restarting Hammerspoon
----
---- Returns:
----  * The HotkeyRegistry object
-function obj:reload()
-    self.logger.i("Reloading registry")
-    self:loadRegistry()
+function obj:stopWatching()
+    if self.fileWatcher then
+        self.fileWatcher:stop()
+        self.fileWatcher = nil
+        self.logger.d("Stopped watching registry file")
+    end
     return self
+end
+
+function obj:getRegistry()
+    return self.registry
+end
+
+function obj:getModifierGroups()
+    return self.modifierGroups
+end
+
+function obj:parseHotkeys(filterReserved)
+    if filterReserved == nil then
+        filterReserved = true
+    end
+
+    if not self.registry then
+        self.logger.w("No registry loaded")
+        return {}
+    end
+
+    local function isArrayFormat(registry)
+        return registry[1] ~= nil
+    end
+
+    local function parseArrayFormat(registry)
+        local hotkeys = {}
+        for _, hotkey in ipairs(registry) do
+            table.insert(hotkeys, hotkey)
+        end
+        return hotkeys
+    end
+
+    local function shouldSkipMode(modeName)
+        return modeName == "modifiers" or modeName == "_meta"
+    end
+
+    local function shouldSkipKey(binding, filterReserved)
+        return filterReserved and binding.reserved
+    end
+
+    local function resolveModifiersForKey(modString)
+        return findModifierGroup(modString, self.modifierGroups)
+            or splitByDelimiter(modString, "+")
+    end
+
+    local function createHotkeyDefinition(key, modifiers, binding, modeName)
+        return {
+            key = key,
+            modifiers = modifiers,
+            description = binding.description,
+            mode = modeName,
+            action = binding.action,
+            reserved = binding.reserved,
+            app = binding.app
+        }
+    end
+
+    local function parseGroupedFormat(registry, filterReserved)
+        local hotkeys = {}
+        local modes = registry.modes or registry
+
+        for modeName, modeBindings in pairs(modes) do
+            if shouldSkipMode(modeName) then
+                goto continue_mode
+            end
+
+            for modString, keys in pairs(modeBindings) do
+                local modifiers = resolveModifiersForKey(modString)
+
+                for key, binding in pairs(keys) do
+                    if shouldSkipKey(binding, filterReserved) then
+                        goto continue_key
+                    end
+
+                    table.insert(hotkeys, createHotkeyDefinition(key, modifiers, binding, modeName))
+
+                    ::continue_key::
+                end
+            end
+
+            ::continue_mode::
+        end
+
+        return hotkeys
+    end
+
+    if isArrayFormat(self.registry) then
+        return parseArrayFormat(self.registry)
+    else
+        return parseGroupedFormat(self.registry, filterReserved)
+    end
+end
+
+function obj:resolveModifiers(modString)
+    return findModifierGroup(modString, self.modifierGroups)
+        or splitByDelimiter(modString, "+")
 end
 
 return obj

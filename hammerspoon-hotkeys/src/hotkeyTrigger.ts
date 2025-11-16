@@ -8,7 +8,7 @@ import { Hotkey, TriggerOptions, TriggerResult } from "./types";
  * Creates a Hammerspoon URL for triggering a hotkey action
  */
 export function createHammerspoonUrl(action: string, mode?: string): string {
-  const baseUrl = "hammerspoon://";
+  const baseUrl = "hammerspoon://triggerHotkeyAction";
   const url = new URL(baseUrl);
 
   url.searchParams.set("action", action);

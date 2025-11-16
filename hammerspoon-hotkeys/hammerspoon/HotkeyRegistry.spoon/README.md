@@ -1,335 +1,262 @@
 # HotkeyRegistry.spoon
 
-A Hammerspoon Spoon for declaring modal hotkeys with JSON.
+Define hotkeys in JSON and trigger actions via URL scheme.
 
-## Features
-
-- **JSON-based configuration** - Define all hotkeys in `~/.hammerspoon/hotkeys/registry.json`
-- **Automatic reloading** - File watcher automatically reloads when registry changes
-- **Modal hotkey support** - Automatically creates and manages modal hotkey modes
-- **URL scheme handling** - Trigger hotkeys via `hammerspoon://trigger?action=<action>` URLs
-- **Mode switching** - Seamlessly switch between hotkey modes
-- **Flexible callbacks** - Map actions to functions in your Hammerspoon config
+Provides a parsed list of hotkey definitions with resolved modifiers (e.g., "MEH" → ["shift", "ctrl", "alt"]) and action references.
 
 ## Installation
 
-### Manual Installation
+Copy `HotkeyRegistry.spoon` to `~/.hammerspoon/Spoons/`
 
-1. Copy the Spoon to your Hammerspoon directory:
-   ```bash
-   mkdir -p ~/.hammerspoon/Spoons
-   cp -r HotkeyRegistry.spoon ~/.hammerspoon/Spoons/
-   ```
-
-2. Create the registry file (see [Registry File Format](#registry-file-format) below)
-
-3. Configure your `~/.hammerspoon/init.lua` (see [Usage](#usage) below)
-
-## Usage
-
-### Basic Setup
-
-In your `~/.hammerspoon/init.lua`:
-
-```lua
--- Load the Spoon
-local registry = hs.loadSpoon("HotkeyRegistry")
-
--- Define action callbacks
-registry.actions = {
-    reload = function()
-        hs.reload()
-    end,
-    
-    showConsole = function()
-        hs.console.hswindow():focus()
-    end,
-    
-    lockScreen = function()
-        hs.caffeinate.lockScreen()
-    end,
-}
-
--- Start the Spoon
-registry:start()
-```
-
-### Modal Hotkeys
-
-Modal hotkeys are automatically created when the Spoon loads the registry. Just define callbacks for your modal actions:
-
-```lua
-registry.actions = {
-    -- Global hotkey to enter window mode
-    enterWindowMode = function()
-        registry:setMode("windowMode")
-        hs.alert.show("Window Mode")
-    end,
-    
-    -- Window mode hotkeys
-    moveWindowLeft = function()
-        local win = hs.window.focusedWindow()
-        local frame = win:frame()
-        frame.x = frame.x - 50
-        win:setFrame(frame)
-    end,
-    
-    moveWindowRight = function()
-        local win = hs.window.focusedWindow()
-        local frame = win:frame()
-        frame.x = frame.x + 50
-        win:setFrame(frame)
-    end,
-    
-    exitWindowMode = function()
-        registry:setMode("global")
-    end,
-}
-```
-
-### Complete Example
+## Quick Start
 
 ```lua
 local registry = hs.loadSpoon("HotkeyRegistry")
 
--- Define all action callbacks
-registry.actions = {
-    -- Global actions
-    reload = function() hs.reload() end,
-    showConsole = function() hs.console.hswindow():focus() end,
-    
-    -- Enter modes
-    enterWindowMode = function()
-        registry:setMode("windowMode")
-        hs.alert.show("Window Mode")
-    end,
-    
-    -- Window mode actions
-    moveWindowLeft = function()
-        local win = hs.window.focusedWindow()
-        local frame = win:frame()
-        frame.x = frame.x - 50
-        win:setFrame(frame)
-    end,
-    
-    maximize = function()
-        hs.window.focusedWindow():maximize()
-    end,
-    
-    exitWindowMode = function()
-        registry:setMode("global")
-    end,
-}
+registry:registerActions("window", require("services.window"))
+registry:registerActions("tiling", require("services.tiling"))
 
--- Start the Spoon
-registry:start()
+registry:setRegistryPath(hs.configdir .. "/hotkeys/registry.json")
+registry:enableUrlHandler()
+
+registry.onRegistryLoaded = function()
+    local hotkeys = registry:parseHotkeys(true)
+    -- Bind your hotkeys here
+end
+
+registry:loadRegistry()
+registry:startWatching()
 ```
 
-## Registry File Format
+## API
 
-The registry file is located at `~/.hammerspoon/hotkeys/registry.json` by default.
+### Setup
 
-### Schema
+#### `registry:setRegistryPath(path)`
+Sets the path to the registry JSON file.
+
+**Returns:** self (chainable)
+
+#### `registry:registerActions(namespace, module)`
+Registers action handlers for a namespace.
+
+**Example:**
+```lua
+registry:registerActions("window", windowModule)
+-- Now "window.center" resolves to windowModule.center()
+```
+
+**Returns:** self (chainable)
+
+### Loading
+
+#### `registry:loadRegistry()`
+Loads the registry from the JSON file.
+
+**Returns:** `true` if successful, `false` otherwise
+
+#### `registry:parseHotkeys(filterReserved)`
+Parses registry into a flat list of hotkey definitions.
+
+**Parameters:**
+- `filterReserved` (boolean, default: `true`) - Exclude reserved keys
+
+**Returns:** Array of hotkey definitions:
+```lua
+{
+    key = "h",
+    modifiers = {"shift", "ctrl", "alt"},
+    description = "Focus west",
+    mode = "global",
+    action = "tiling.actions.focusWest"
+}
+```
+
+#### `registry:getRegistry()`
+Returns the raw loaded registry table, or `nil`.
+
+#### `registry:getModifierGroups()`
+Returns the modifier groups table, or `nil`.
+
+### Actions
+
+#### `registry:resolveAction(actionString)`
+Resolves an action string to a function by traversing registered namespaces.
+
+**Parameters:**
+- `actionString` - Dot-separated path (e.g., `"window.center"`)
+
+**Returns:** Function or `nil`
+
+#### `registry:triggerAction(actionString)`
+Triggers an action by its identifier.
+
+**Returns:** `true` if executed, `false` otherwise
+
+### URL Handler
+
+#### `registry:enableUrlHandler(scheme)`
+Enables URL scheme handler for triggering actions.
+
+**Parameters:**
+- `scheme` (optional, default: `"trigger"`)
+
+**Example:**
+```
+hammerspoon://trigger?action=window.center
+```
+
+**Returns:** self (chainable)
+
+#### `registry:disableUrlHandler()`
+Disables URL scheme handler.
+
+**Returns:** self (chainable)
+
+### File Watching
+
+#### `registry:startWatching()`
+Starts watching registry file for changes and auto-reloads.
+
+**Returns:** self (chainable)
+
+#### `registry:stopWatching()`
+Stops watching registry file.
+
+**Returns:** self (chainable)
+
+### Callbacks
+
+#### `registry.onRegistryLoaded`
+Called when registry is loaded or reloaded.
+
+**Signature:** `function(registry, modifierGroups)`
+
+#### `registry.onRegistryError`
+Called when loading fails.
+
+**Signature:** `function(errorMessage)`
+
+### Utilities
+
+#### `registry:resolveModifiers(modString)`
+Resolves a modifier group name or string to an array.
+
+**Parameters:**
+- `modString` - Group name (e.g., `"MEH"`) or string (e.g., `"shift+ctrl+alt"`)
+
+**Returns:** Array of modifier keys
+
+## Registry Format
 
 ```json
-[
-  {
-    "key": "R",
-    "modifiers": ["cmd", "alt", "ctrl"],
-    "description": "Reload Hammerspoon",
-    "mode": "global",
-    "action": "reload"
+{
+  "modifiers": {
+    "MEH": {
+      "keys": ["shift", "ctrl", "alt"],
+      "symbols": "⇧⌃⌥",
+      "aliases": ["✧", "meh"]
+    },
+    "HYPER": {
+      "keys": ["shift", "ctrl", "alt", "cmd"],
+      "symbols": "⇧⌃⌥⌘",
+      "aliases": ["✦", "hyper"]
+    }
   },
-  {
-    "key": "H",
-    "modifiers": ["shift"],
-    "description": "Move window left",
-    "mode": "windowMode",
-    "action": "moveWindowLeft"
+  "modes": {
+    "global": {
+      "MEH": {
+        "r": {
+          "reserved": true,
+          "description": "Raycast",
+          "app": "Raycast"
+        },
+        "h": {
+          "description": "Focus west",
+          "action": "tiling.actions.focusWest"
+        }
+      }
+    }
   }
-]
-```
-
-### Required Fields
-
-- `key` - The key to bind (e.g., "H", "R", "escape")
-- `modifiers` - Array of modifiers: "cmd", "alt", "ctrl", "shift"
-- `description` - Human-readable description
-- `mode` - Mode name (use "global" for global hotkeys)
-- `action` - Action identifier (maps to callback in `obj.actions`)
-
-### The Action Field
-
-The `action` field is a function identifier that you must implement in your `init.lua`. Given this JSON:
-
-```json
-{
-  "modifiers": ["cmd", "alt"],
-  "key": "H",
-  "description": "Say Hello",
-  "mode": "myMode",
-  "action": "sayHello"
 }
 ```
 
-When Hammerspoon detects a ⌘⌥H keypress (or receives `hammerspoon://trigger?action=sayHello`), it will call the `sayHello` function if available:
+## Complete Example
 
 ```lua
-registry.actions = {
-    sayHello = function()
-        hs.alert.show("Hello!")
+local modal = require("hotkeys.modal")
+local tiling = require("services.window.tiling")
+local window = require("services.window.grid")
+
+local registry = hs.loadSpoon("HotkeyRegistry")
+
+registry:registerActions("modal", modal)
+registry:registerActions("window", window)
+registry:registerActions("tiling", tiling)
+
+registry:setRegistryPath(hs.configdir .. "/hotkeys/registry.json")
+registry:enableUrlHandler()
+
+local function bindFromRegistry()
+    local hotkeys = registry:parseHotkeys(true)
+    
+    for _, hk in ipairs(hotkeys) do
+        if not hk.action then
+            goto continue
+        end
+        
+        local action = registry:resolveAction(hk.action)
+        if not action then
+            goto continue
+        end
+        
+        if hk.mode == "global" then
+            hs.hotkey.bind(hk.modifiers, hk.key, action)
+        else
+            local mode = modal.modes[hk.mode]
+            if mode then
+                mode:bind(hk.modifiers, hk.key, action)
+            end
+        end
+        
+        ::continue::
     end
-}
+end
+
+registry.onRegistryLoaded = bindFromRegistry
+
+registry:loadRegistry()
+registry:startWatching()
 ```
 
-### Optional Fields
+## Use Cases
 
-You can add any additional fields for your own use. The Spoon will ignore fields it doesn't recognize:
+### URL Triggering
+Trigger actions from external tools:
+- Raycast extensions
+- Alfred workflows
+- AppleScripts
+- Web automation
+- Shell scripts
 
-```json
-{
-  "key": "R",
-  "modifiers": ["cmd", "alt"],
-  "description": "Reload",
-  "mode": "global",
-  "action": "reload",
-  "customMetadata": {
-    "icon": "🔄",
-    "category": "System"
-  }
-}
-```
-
-## API Reference
-
-### Configuration Properties
-
-#### `obj.registryPath`
-Path to the registry JSON file. Default: `~/.hammerspoon/hotkeys/registry.json`
-
-```lua
-registry.registryPath = os.getenv("HOME") .. "/.config/hammerspoon/hotkeys.json"
-```
-
-#### `obj.actions`
-Table mapping action identifiers to callback functions.
-
-```lua
-registry.actions = {
-    reload = function() hs.reload() end,
-    showConsole = function() hs.console.hswindow():focus() end,
-}
-```
-
-### Methods
-
-#### `HotkeyRegistry:start()`
-Starts the Spoon, loads the registry, and registers the URL event handler.
-
-**Returns:** The HotkeyRegistry object
-
-#### `HotkeyRegistry:stop()`
-Stops the Spoon, unbinds all hotkeys, and removes the URL event handler.
-
-**Returns:** The HotkeyRegistry object
-
-#### `HotkeyRegistry:loadRegistry()`
-Loads (or reloads) the registry file and registers all hotkeys.
-
-**Returns:** `true` if successful, `false` otherwise
-
-#### `HotkeyRegistry:setMode(modeName)`
-Switches to a different hotkey mode.
-
-**Parameters:**
-- `modeName` - Name of the mode (or `"global"`)
-
-**Returns:** `true` if successful, `false` otherwise
-
-#### `HotkeyRegistry:getCurrentMode()`
-Gets the currently active mode.
-
-**Returns:** String containing the current mode name
-
-#### `HotkeyRegistry:triggerAction(action, mode)`
-Triggers a hotkey action by its identifier.
-
-**Parameters:**
-- `action` - Action identifier to trigger
-- `mode` - (Optional) Mode name
-
-**Returns:** `true` if triggered successfully, `false` otherwise
-
-#### `HotkeyRegistry:reload()`
-Reloads the registry without restarting Hammerspoon.
-
-**Returns:** The HotkeyRegistry object
-
-## URL Scheme
-
-You can trigger actions via URLs:
-
-- Basic: `hammerspoon://trigger?action=reload`
-- With mode: `hammerspoon://trigger?action=moveWindowLeft&mode=windowMode`
-
-The Spoon will:
-1. Switch to the specified mode (if provided)
-2. Execute the action's callback function
-
-This enables external applications to trigger your Hammerspoon hotkeys programmatically.
-
-## How It Works
-
-1. **Registry Loading**: When started, the Spoon reads the registry JSON file
-2. **Hotkey Registration**: For each entry, it creates a Hammerspoon hotkey binding
-3. **Callback Mapping**: Actions are mapped to functions in `obj.actions`
-4. **File Watching**: Changes to the registry trigger automatic reloading
-5. **URL Handling**: `hammerspoon://trigger` URLs trigger actions by looking them up in the registry
-6. **Mode Management**: Modal hotkeys are automatically organized into `hs.hotkey.modal` objects
-
-## Troubleshooting
-
-### Registry file not found
-
-Create the file manually:
 ```bash
-mkdir -p ~/.hammerspoon/hotkeys
-echo '[]' > ~/.hammerspoon/hotkeys/registry.json
+open "hammerspoon://trigger?action=window.center"
 ```
 
-Then add your hotkey definitions.
+### Shared Configuration
+Use the same JSON registry across multiple tools (Hammerspoon + Raycast extension).
 
-### Hotkeys not working
+### Reserved Keys
+Document unavailable hotkeys to avoid conflicts:
 
-1. Check the Hammerspoon console for errors
-2. Verify your registry JSON is valid: `cat ~/.hammerspoon/hotkeys/registry.json | python -m json.tool`
-3. Ensure action callbacks are defined in `obj.actions`
-4. Check that the Spoon is started: `registry:start()`
-
-### Actions have no callback
-
-If you see warnings like "No callback defined for action: X", you need to add that action to your `obj.actions` table:
-
-```lua
-registry.actions = {
-    myAction = function()
-        -- Your code here
-    end
+```json
+{
+  "MEH": {
+    "r": {
+      "reserved": true,
+      "description": "Raycast",
+      "app": "Raycast"
+    }
+  }
 }
 ```
-
-### Registry not reloading
-
-The file watcher monitors the directory containing the registry file. If automatic reloading isn't working, you can manually reload:
-
-```lua
-registry:reload()
-```
-
-## License
-
-MIT
-
-## Credits
-
-Created by pghk
