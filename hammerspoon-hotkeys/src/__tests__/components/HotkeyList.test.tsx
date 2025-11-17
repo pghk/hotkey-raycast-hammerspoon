@@ -22,10 +22,10 @@ jest.mock("@raycast/api", () => {
     </div>
   );
 
-  GridBase.Item = ({ title, subtitle, actions }: any) => (
+  GridBase.Item = ({ content, title, actions }: any) => (
     <div data-testid="hotkey-item">
-      <span data-testid="combo">{title}</span>
-      <span data-testid="title">{subtitle}</span>
+      <span data-testid="content">{typeof content === "object" && content.source ? content.source : content}</span>
+      <span data-testid="title">{title}</span>
       {actions}
     </div>
   );
@@ -103,8 +103,14 @@ describe("HotkeyList", () => {
     it("should display formatted key combinations", () => {
       render(<HotkeyList {...defaultProps} />);
 
-      expect(screen.getByText("⌘ ⌥ R")).toBeInTheDocument();
-      expect(screen.getByText("⇧ H")).toBeInTheDocument();
+      const items = screen.getAllByTestId("content");
+      // Check that SVG file paths are generated
+      expect(items[0].textContent).toContain(".svg");
+      expect(items[1].textContent).toContain(".svg");
+
+      // Check the filenames contain references to the keys
+      expect(items[0].textContent).toContain("_R_"); // Part of "⌘ ⌥ R"
+      expect(items[1].textContent).toContain("_H_"); // Part of "⇧ H"
     });
   });
 

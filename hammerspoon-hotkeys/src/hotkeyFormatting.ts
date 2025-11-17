@@ -64,40 +64,27 @@ function formatSingleKey(key: string): string {
 }
 
 /**
- * Formats a key combination for consistent display
+ * Formats a key combination for consistent display (without modifiers, just the key)
  */
 export function formatKeyCombo(key: string, modifiers: [string, ...string[]]): string {
-  // Check if all four modifiers are present (special ✦ case)
+  return formatSingleKey(key);
+}
+
+/**
+ * Formats just the modifiers for display
+ */
+export function formatModifiers(modifiers: [string, ...string[]]): string {
   const normalizedModifiers = modifiers.map(normalizeModifier);
   const modifierSet = new Set(normalizedModifiers.filter((mod) => ["⌘", "⌃", "⌥", "⇧"].includes(mod)));
 
-  const formattedKey = formatSingleKey(key);
-
-  // Check for shift, control, and option combination (✧ case)
-  if (modifierSet.has("⇧") && modifierSet.has("⌃") && modifierSet.has("⌥")) {
-    // If all four modifiers are present, use ✦ with key
-    if (modifierSet.size === 4) {
-      return `✦ ${formattedKey}`;
-    }
-    // If only shift, control, and option are present, use ✧ with key
-    else if (modifierSet.size === 3) {
-      return `✧ ${formattedKey}`;
-    }
-  }
-
-  // If all four modifiers are present but not the shift+ctrl+option combo, use ✦ with key
-  if (modifierSet.size === 4) {
-    return `✦ ${formattedKey}`;
-  }
-
   // Format modifiers - deduplicate and sort
-  const uniqueModifiers = Array.from(new Set(normalizedModifiers.filter((mod) => ["⌘", "⌃", "⌥", "⇧"].includes(mod))));
+  const uniqueModifiers = Array.from(modifierSet);
   const formattedModifiers = uniqueModifiers.sort((a, b) => {
     const order = { "⌘": 0, "⌃": 1, "⌥": 2, "⇧": 3 };
     return order[a as keyof typeof order] - order[b as keyof typeof order];
   });
 
-  return [...formattedModifiers, formattedKey].join(" ");
+  return formattedModifiers.join("");
 }
 
 /**
